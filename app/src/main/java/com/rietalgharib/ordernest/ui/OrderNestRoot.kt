@@ -13,9 +13,11 @@ fun OrderNestRoot(appViewModel: AppViewModel = viewModel()) {
     if (user == null) {
         AuthFlow(
             message = state.message,
+            isSubmitting = state.isSubmitting,
             onMessageShown = appViewModel::clearMessage,
             onSignIn = appViewModel::signIn,
             onSignUp = appViewModel::signUp,
+            onPasswordReset = appViewModel::sendPasswordReset,
         )
     } else {
         MainShell(email = user.email, onSignOut = appViewModel::signOut)

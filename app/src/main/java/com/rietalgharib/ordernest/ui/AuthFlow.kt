@@ -43,9 +43,11 @@ private const val SignUpRoute = "signup"
 @Composable
 fun AuthFlow(
     message: String?,
+    isSubmitting: Boolean,
     onMessageShown: () -> Unit,
-    onSignIn: (String, String) -> Boolean,
-    onSignUp: (String, String, String) -> Boolean,
+    onSignIn: (String, String) -> Unit,
+    onSignUp: (String, String, String) -> Unit,
+    onPasswordReset: (String) -> Unit,
 ) {
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -69,8 +71,10 @@ fun AuthFlow(
                     actionLabel = "Sign in",
                     alternatePrompt = "New to OrderNest?",
                     alternateLabel = "Create account",
+                    isSubmitting = isSubmitting,
                     onAlternate = { navController.navigate(SignUpRoute) },
                     onSubmit = { email, password, _ -> onSignIn(email, password) },
+                    onPasswordReset = onPasswordReset,
                 )
             }
             composable(SignUpRoute) {
@@ -81,6 +85,7 @@ fun AuthFlow(
                     alternatePrompt = "Already have an account?",
                     alternateLabel = "Sign in",
                     showConfirmation = true,
+                    isSubmitting = isSubmitting,
                     onAlternate = { navController.popBackStack() },
                     onSubmit = onSignUp,
                 )
@@ -97,8 +102,10 @@ private fun AuthScreen(
     alternatePrompt: String,
     alternateLabel: String,
     showConfirmation: Boolean = false,
+    isSubmitting: Boolean,
     onAlternate: () -> Unit,
-    onSubmit: (String, String, String) -> Boolean,
+    onSubmit: (String, String, String) -> Unit,
+    onPasswordReset: ((String) -> Unit)? = null,
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -151,8 +158,16 @@ private fun AuthScreen(
             Spacer(Modifier.height(22.dp))
             Button(
                 onClick = { onSubmit(email, password, confirmation) },
+                enabled = !isSubmitting,
                 modifier = Modifier.fillMaxWidth().height(52.dp),
-            ) { Text(actionLabel) }
+            ) { Text(if (isSubmitting) "Please wait…" else actionLabel) }
+            if (onPasswordReset != null) {
+                TextButton(
+                    onClick = { onPasswordReset(email) },
+                    enabled = !isSubmitting,
+                    modifier = Modifier.align(Alignment.End),
+                ) { Text("Forgot password?") }
+            }
             Spacer(Modifier.height(12.dp))
             Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(alternatePrompt, style = MaterialTheme.typography.bodySmall)

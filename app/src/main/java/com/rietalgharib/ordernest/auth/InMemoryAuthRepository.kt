@@ -7,7 +7,7 @@ class InMemoryAuthRepository : AuthRepository {
     override var currentUser: AuthUser? = null
         private set
 
-    override fun signUp(email: String, password: String): AuthResult {
+    override suspend fun signUp(email: String, password: String): AuthResult {
         val normalizedEmail = email.trim().lowercase()
         if (accounts.containsKey(normalizedEmail)) {
             return AuthResult.Error("An account already exists for this email.")
@@ -19,7 +19,7 @@ class InMemoryAuthRepository : AuthRepository {
         )
     }
 
-    override fun signIn(email: String, password: String): AuthResult {
+    override suspend fun signIn(email: String, password: String): AuthResult {
         val normalizedEmail = email.trim().lowercase()
         if (accounts[normalizedEmail] != password) {
             return AuthResult.Error("The email or password is incorrect.")
@@ -33,5 +33,6 @@ class InMemoryAuthRepository : AuthRepository {
     override fun signOut() {
         currentUser = null
     }
-}
 
+    override suspend fun sendPasswordReset(email: String): String? = null
+}

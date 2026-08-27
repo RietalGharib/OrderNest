@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "484933995087",
+    "project_id": "ordernest-7e2ee",
+    "storage_bucket": "ordernest-7e2ee.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:484933995087:android:e1e5cd46d0865124da783a",
+        "android_client_info": {
+          "package_name": "com.rietalgharib.ordernest"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA7l3PB-OOTIAzoSzZkXQa6PAD4eRQQals"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
