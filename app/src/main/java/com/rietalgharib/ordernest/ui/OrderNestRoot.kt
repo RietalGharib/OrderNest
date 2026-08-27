@@ -20,6 +20,6 @@ fun OrderNestRoot(appViewModel: AppViewModel = viewModel()) {
             onPasswordReset = appViewModel::sendPasswordReset,
         )
     } else {
-        MainShell(email = user.email, onSignOut = appViewModel::signOut)
+        MainShell(userId = user.id, email = user.email, onSignOut = appViewModel::signOut)
     }
 }
