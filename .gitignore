@@ -1,10 +1,11 @@
 .gradle/
 .idea/
 .android-sdk/
+.avd/
+.android-user/
 local.properties
 **/build/
 *.iml
 captures/
 .externalNativeBuild/
 .cxx/
-
