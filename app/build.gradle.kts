@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "com.ordernest.app"
+    namespace = "com.rietalgharib.ordernest"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.ordernest.app"
+        applicationId = "com.rietalgharib.ordernest"
         minSdk = 26
         targetSdk = 36
         versionCode = 1

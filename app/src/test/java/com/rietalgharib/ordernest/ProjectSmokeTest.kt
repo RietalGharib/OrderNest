@@ -1,4 +1,4 @@
-package com.ordernest.app
+package com.rietalgharib.ordernest
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

@@ -1,4 +1,4 @@
-package com.ordernest.app
+package com.rietalgharib.ordernest
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -59,4 +59,3 @@ fun OrderNestApp() {
 private fun OrderNestPreview() {
     OrderNestApp()
 }
-
