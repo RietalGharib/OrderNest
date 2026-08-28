@@ -5,9 +5,15 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -222,7 +228,15 @@ private fun DashboardScreen(email: String, orders: List<Order>, customers: List<
             }
         }
         if (orders.isEmpty()) item { EmptyState(Icons.AutoMirrored.Filled.List, R.string.recent_activity, R.string.add_first_activity) }
-        else items(orders.take(4), key = { it.id }) { ActivityRow(it) }
+        else items(orders.take(4), key = { it.id }) {
+            Box(
+                Modifier.animateItem(
+                    fadeInSpec = tween(420),
+                    placementSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                    fadeOutSpec = tween(180),
+                ),
+            ) { ActivityRow(it) }
+        }
         item { Spacer(Modifier.height(18.dp)) }
     }
 }
@@ -313,7 +327,15 @@ private fun OrdersScreen(orders: List<Order>, onAdvance: (Order) -> Unit) {
         if (filtered.isEmpty()) EmptyState(Icons.AutoMirrored.Filled.List, R.string.no_orders, R.string.no_orders_body)
         else LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 104.dp)) {
             item { Text(stringResource(R.string.order_count, filtered.size), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            items(filtered, key = { it.id }) { order -> OrderCard(order, onAdvance) }
+            items(filtered, key = { it.id }) { order ->
+                Box(
+                    Modifier.animateItem(
+                        fadeInSpec = tween(420),
+                        placementSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                        fadeOutSpec = tween(180),
+                    ),
+                ) { OrderCard(order, onAdvance) }
+            }
         }
     }
 }
@@ -328,7 +350,15 @@ private fun CustomersScreen(customers: List<Customer>, onCustomer: (Customer) ->
         if (filtered.isEmpty()) EmptyState(Icons.Default.Person, R.string.no_customers, R.string.no_customers_body)
         else LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 104.dp)) {
             item { Text(stringResource(R.string.customer_count, filtered.size), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            items(filtered, key = { it.id }) { customer -> CustomerCard(customer) { onCustomer(customer) } }
+            items(filtered, key = { it.id }) { customer ->
+                Box(
+                    Modifier.animateItem(
+                        fadeInSpec = tween(420),
+                        placementSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                        fadeOutSpec = tween(180),
+                    ),
+                ) { CustomerCard(customer) { onCustomer(customer) } }
+            }
         }
     }
 }
@@ -378,6 +408,8 @@ private fun CustomerCard(customer: Customer, onClick: () -> Unit) {
 @Composable
 private fun OrderCard(order: Order, onAdvance: (Order) -> Unit) {
     val colors = statusColors(order.status)
+    val animatedAccent by animateColorAsState(colors.first, tween(360), label = "statusAccent")
+    val animatedContainer by animateColorAsState(colors.second, tween(360), label = "statusContainer")
     Surface(
         modifier = Modifier.fillMaxWidth().clickable { onAdvance(order) },
         shape = RoundedCornerShape(18.dp),
@@ -395,8 +427,22 @@ private fun OrderCard(order: Order, onAdvance: (Order) -> Unit) {
             }
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Surface(shape = CircleShape, color = colors.second) {
-                    Text(statusLabel(order.status), Modifier.padding(horizontal = 10.dp, vertical = 5.dp), style = MaterialTheme.typography.labelMedium, color = colors.first)
+                Surface(shape = CircleShape, color = animatedContainer) {
+                    AnimatedContent(
+                        targetState = order.status,
+                        transitionSpec = {
+                            (fadeIn(tween(220)) + scaleIn(initialScale = 0.88f)) togetherWith
+                                (fadeOut(tween(140)) + scaleOut(targetScale = 0.92f))
+                        },
+                        label = "orderStatus",
+                    ) { status ->
+                        Text(
+                            statusLabel(status),
+                            Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = animatedAccent,
+                        )
+                    }
                 }
                 Text(stringResource(R.string.tap_advance), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
