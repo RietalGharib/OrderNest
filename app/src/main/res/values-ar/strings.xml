@@ -38,6 +38,7 @@
     <string name="revenue_caption">من الطلبات المكتملة</string>
     <string name="recent_activity">النشاط الأخير</string>
     <string name="view_all">عرض الكل</string>
+    <string name="active">نشط</string>
     <string name="add_first_activity">أضف أول عميل ثم أنشئ طلباً ليظهر النشاط هنا.</string>
     <string name="search_orders">البحث في الطلبات</string>
     <string name="search_customers">البحث في العملاء</string>

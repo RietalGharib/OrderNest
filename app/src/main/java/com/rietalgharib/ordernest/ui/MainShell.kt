@@ -49,6 +49,7 @@ import com.rietalgharib.ordernest.ui.theme.*
 import java.text.DateFormat
 import java.text.NumberFormat
 import java.util.Date
+import java.util.Locale
 
 private data class Destination(@StringRes val label: Int, val icon: ImageVector)
 
@@ -213,8 +214,7 @@ private fun DashboardScreen(email: String, orders: List<Order>, customers: List<
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         item {
-            Text(stringResource(R.string.good_to_see_you), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(email.substringBefore('@'), style = MaterialTheme.typography.headlineLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            WelcomeCard(email.substringBefore('@'))
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -226,10 +226,7 @@ private fun DashboardScreen(email: String, orders: List<Order>, customers: List<
             RevenueCard(revenue, completedOrders)
         }
         item {
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Text(stringResource(R.string.recent_activity), style = MaterialTheme.typography.titleLarge)
-                if (orders.isNotEmpty()) TextButton(onClick = { navigate(1) }) { Text(stringResource(R.string.view_all)) }
-            }
+            SectionHeader(R.string.recent_activity, orders.isNotEmpty()) { navigate(1) }
         }
         if (orders.isEmpty()) item { EmptyState(Icons.AutoMirrored.Filled.List, R.string.recent_activity, R.string.add_first_activity) }
         else items(orders.take(4), key = { it.id }) {
@@ -247,6 +244,26 @@ private fun DashboardScreen(email: String, orders: List<Order>, customers: List<
 }
 
 @Composable
+private fun WelcomeCard(userName: String) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = 1.dp,
+    ) {
+        Row(Modifier.padding(horizontal = 20.dp, vertical = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.good_to_see_you), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(4.dp))
+                Text(userName, style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            IconContainer(Icons.Default.Home, Purple700, Lavender100, 48.dp)
+        }
+    }
+}
+
+@Composable
 private fun MetricCard(
     @StringRes label: Int,
     value: String,
@@ -257,20 +274,70 @@ private fun MetricCard(
     onClick: () -> Unit,
 ) {
     Surface(
-        modifier = modifier.height(142.dp).clickable(onClick = onClick),
+        modifier = modifier.height(164.dp).clickable(onClick = onClick),
         shape = RoundedCornerShape(10.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         shadowElevation = 1.dp,
     ) {
         Column(Modifier.padding(16.dp), Arrangement.SpaceBetween) {
-            Box(Modifier.size(36.dp).clip(RoundedCornerShape(9.dp)).background(softColor), contentAlignment = Alignment.Center) {
-                Icon(icon, null, Modifier.size(20.dp), tint = accent)
-            }
+            IconContainer(icon, accent, softColor, 36.dp)
             Column {
                 Text(value, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface)
                 Text(stringResource(label), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(4.dp))
+                ViewAllAction(onClick)
             }
+        }
+    }
+}
+
+@Composable
+private fun IconContainer(
+    icon: ImageVector,
+    accent: Color,
+    background: Color,
+    size: androidx.compose.ui.unit.Dp,
+) {
+    Box(
+        Modifier.size(size).clip(RoundedCornerShape(10.dp)).background(background),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, null, Modifier.size(size * 0.52f), tint = accent)
+    }
+}
+
+@Composable
+private fun ViewAllAction(onClick: () -> Unit) {
+    TextButton(
+        onClick = onClick,
+        contentPadding = PaddingValues(horizontal = 0.dp, vertical = 2.dp),
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+    ) {
+        Text(stringResource(R.string.view_all), style = MaterialTheme.typography.labelMedium)
+        Spacer(Modifier.width(4.dp))
+        Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(15.dp))
+    }
+}
+
+@Composable
+private fun SectionHeader(@StringRes title: Int, showAction: Boolean, onAction: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        Text(stringResource(title), style = MaterialTheme.typography.titleLarge)
+        if (showAction) ViewAllAction(onAction)
+    }
+}
+
+@Composable
+private fun StatusChip() {
+    Surface(shape = CircleShape, color = EmeraldSoft) {
+        Row(
+            Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(6.dp).clip(CircleShape).background(Emerald))
+            Spacer(Modifier.width(5.dp))
+            Text(stringResource(R.string.active), style = MaterialTheme.typography.labelMedium, color = Emerald)
         }
     }
 }
@@ -293,9 +360,7 @@ private fun RevenueCard(revenue: Long, completedOrders: Int) {
                 Spacer(Modifier.height(5.dp))
                 Text(stringResource(R.string.order_count, completedOrders), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
             }
-            Surface(shape = RoundedCornerShape(12.dp), color = EmeraldSoft) {
-                Icon(Icons.Default.Star, null, Modifier.padding(14.dp).size(24.dp), tint = Emerald)
-            }
+            IconContainer(Icons.Default.Star, Emerald, EmeraldSoft, 54.dp)
         }
     }
 }
@@ -309,9 +374,7 @@ private fun ActivityRow(order: Order, modifier: Modifier = Modifier) {
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(statusColors(order.status).second), contentAlignment = Alignment.Center) {
-                Icon(Icons.AutoMirrored.Filled.List, null, Modifier.size(20.dp), tint = statusColors(order.status).first)
-            }
+            IconContainer(Icons.AutoMirrored.Filled.List, statusColors(order.status).first, statusColors(order.status).second, 40.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(order.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -408,6 +471,8 @@ private fun CustomerCard(customer: Customer, modifier: Modifier = Modifier, onCl
                 Text(customer.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (customer.email.isNotBlank()) Text(customer.email, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (customer.phone.isNotBlank()) Text(customer.phone, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(7.dp))
+                StatusChip()
             }
             Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(19.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f))
         }
@@ -623,5 +688,5 @@ private fun statusLabel(status: String) = stringResource(
 
 @Composable private fun avatarColor(name: String) = MaterialTheme.colorScheme.surfaceVariant
 private fun initials(name: String) = name.trim().split(Regex("\\s+")).filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }.ifBlank { "?" }
-private fun money(cents: Long) = NumberFormat.getCurrencyInstance().format(cents / 100.0)
+private fun money(cents: Long) = NumberFormat.getCurrencyInstance(Locale.US).format(cents / 100.0)
 private fun dateLabel(timestamp: Long): String = if (timestamp <= 0) "" else DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(timestamp))
