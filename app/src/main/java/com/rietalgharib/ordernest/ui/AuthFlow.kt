@@ -1,41 +1,28 @@
 package com.rietalgharib.ordernest.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.rietalgharib.ordernest.R
+import com.rietalgharib.ordernest.ui.theme.Lavender100
+import com.rietalgharib.ordernest.ui.theme.Lavender50
 
 private const val LoginRoute = "login"
 private const val SignUpRoute = "signup"
@@ -48,30 +35,29 @@ fun AuthFlow(
     onSignIn: (String, String) -> Unit,
     onSignUp: (String, String, String) -> Unit,
     onPasswordReset: (String) -> Unit,
+    language: String,
+    onLanguageChange: (String) -> Unit,
 ) {
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(message) {
-        if (message != null) {
-            snackbarHostState.showSnackbar(message)
-            onMessageShown()
-        }
+        message?.let { snackbarHostState.showSnackbar(it); onMessageShown() }
     }
-
-    Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
-        NavHost(
-            navController = navController,
-            startDestination = LoginRoute,
-            modifier = Modifier.padding(padding),
-        ) {
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+    ) { padding ->
+        NavHost(navController, LoginRoute, Modifier.padding(padding)) {
             composable(LoginRoute) {
                 AuthScreen(
-                    title = "Welcome back",
-                    subtitle = "Keep every order comfortably in one place.",
-                    actionLabel = "Sign in",
-                    alternatePrompt = "New to OrderNest?",
-                    alternateLabel = "Create account",
+                    title = R.string.welcome_back,
+                    subtitle = R.string.login_subtitle,
+                    actionLabel = R.string.sign_in,
+                    alternatePrompt = R.string.new_to_ordernest,
+                    alternateLabel = R.string.create_account,
                     isSubmitting = isSubmitting,
+                    language = language,
+                    onLanguageChange = onLanguageChange,
                     onAlternate = { navController.navigate(SignUpRoute) },
                     onSubmit = { email, password, _ -> onSignIn(email, password) },
                     onPasswordReset = onPasswordReset,
@@ -79,13 +65,15 @@ fun AuthFlow(
             }
             composable(SignUpRoute) {
                 AuthScreen(
-                    title = "Create your nest",
-                    subtitle = "A calm home for orders, customers, and growth.",
-                    actionLabel = "Create account",
-                    alternatePrompt = "Already have an account?",
-                    alternateLabel = "Sign in",
+                    title = R.string.create_your_nest,
+                    subtitle = R.string.signup_subtitle,
+                    actionLabel = R.string.create_account,
+                    alternatePrompt = R.string.already_have_account,
+                    alternateLabel = R.string.sign_in,
                     showConfirmation = true,
                     isSubmitting = isSubmitting,
+                    language = language,
+                    onLanguageChange = onLanguageChange,
                     onAlternate = { navController.popBackStack() },
                     onSubmit = onSignUp,
                 )
@@ -96,13 +84,15 @@ fun AuthFlow(
 
 @Composable
 private fun AuthScreen(
-    title: String,
-    subtitle: String,
-    actionLabel: String,
-    alternatePrompt: String,
-    alternateLabel: String,
+    @StringRes title: Int,
+    @StringRes subtitle: Int,
+    @StringRes actionLabel: Int,
+    @StringRes alternatePrompt: Int,
+    @StringRes alternateLabel: Int,
     showConfirmation: Boolean = false,
     isSubmitting: Boolean,
+    language: String,
+    onLanguageChange: (String) -> Unit,
     onAlternate: () -> Unit,
     onSubmit: (String, String, String) -> Unit,
     onPasswordReset: ((String) -> Unit)? = null,
@@ -111,68 +101,86 @@ private fun AuthScreen(
     var password by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
 
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    Box(
+        Modifier.fillMaxSize().background(
+            Brush.verticalGradient(listOf(MaterialTheme.colorScheme.background, Lavender50)),
+        ),
+    ) {
+        Box(
+            Modifier.size(260.dp).offset(x = (-90).dp, y = (-80).dp)
+                .background(Lavender100.copy(alpha = 0.72f), CircleShape),
+        )
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 28.dp, vertical = 36.dp),
-            verticalArrangement = Arrangement.Center,
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                .windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 24.dp, vertical = 20.dp),
         ) {
-            Text("ORDERNEST", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(14.dp))
-            Text(title, fontSize = 32.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(8.dp))
-            Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(32.dp))
-            OutlinedTextField(
-                value = email,
-                onValueChange = { email = it },
-                label = { Text("Email") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(Modifier.height(14.dp))
-            OutlinedTextField(
-                value = password,
-                onValueChange = { password = it },
-                label = { Text("Password") },
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            if (showConfirmation) {
-                Spacer(Modifier.height(14.dp))
-                OutlinedTextField(
-                    value = confirmation,
-                    onValueChange = { confirmation = it },
-                    label = { Text("Confirm password") },
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                Text(stringResource(R.string.brand_name), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                AssistChip(
+                    onClick = { onLanguageChange(if (language == "ar") "en" else "ar") },
+                    label = { Text(if (language == "ar") "EN" else "العربية") },
+                    shape = CircleShape,
                 )
             }
-            Spacer(Modifier.height(22.dp))
-            Button(
-                onClick = { onSubmit(email, password, confirmation) },
-                enabled = !isSubmitting,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-            ) { Text(if (isSubmitting) "Please wait…" else actionLabel) }
-            if (onPasswordReset != null) {
-                TextButton(
-                    onClick = { onPasswordReset(email) },
-                    enabled = !isSubmitting,
-                    modifier = Modifier.align(Alignment.End),
-                ) { Text("Forgot password?") }
+            Spacer(Modifier.height(72.dp))
+            Text(stringResource(title), style = MaterialTheme.typography.displaySmall)
+            Spacer(Modifier.height(10.dp))
+            Text(stringResource(subtitle), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(36.dp))
+            Surface(
+                shape = RoundedCornerShape(26.dp),
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 1.dp,
+                shadowElevation = 4.dp,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    PremiumTextField(email, { email = it }, R.string.email, KeyboardType.Email)
+                    PremiumTextField(password, { password = it }, R.string.password, KeyboardType.Password, true)
+                    if (showConfirmation) {
+                        PremiumTextField(confirmation, { confirmation = it }, R.string.confirm_password, KeyboardType.Password, true)
+                    }
+                    Button(
+                        onClick = { onSubmit(email, password, confirmation) },
+                        enabled = !isSubmitting,
+                        modifier = Modifier.fillMaxWidth().height(54.dp),
+                        shape = RoundedCornerShape(16.dp),
+                    ) {
+                        if (isSubmitting) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                        else Text(stringResource(actionLabel))
+                    }
+                    if (onPasswordReset != null) {
+                        TextButton(onClick = { onPasswordReset(email) }, enabled = !isSubmitting, modifier = Modifier.align(Alignment.End)) {
+                            Text(stringResource(R.string.forgot_password))
+                        }
+                    }
+                }
             }
-            Spacer(Modifier.height(12.dp))
-            Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(alternatePrompt, style = MaterialTheme.typography.bodySmall)
-                TextButton(onClick = onAlternate) { Text(alternateLabel) }
+            Spacer(Modifier.height(20.dp))
+            Row(Modifier.fillMaxWidth(), Arrangement.Center, Alignment.CenterVertically) {
+                Text(stringResource(alternatePrompt), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton(onClick = onAlternate) { Text(stringResource(alternateLabel)) }
             }
         }
     }
+}
+
+@Composable
+private fun PremiumTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    @StringRes label: Int,
+    keyboardType: KeyboardType,
+    password: Boolean = false,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(stringResource(label)) },
+        visualTransformation = if (password) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        singleLine = true,
+        shape = RoundedCornerShape(15.dp),
+        modifier = Modifier.fillMaxWidth(),
+    )
 }

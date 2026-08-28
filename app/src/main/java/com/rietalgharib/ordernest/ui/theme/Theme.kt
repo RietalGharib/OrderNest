@@ -4,38 +4,76 @@ import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 
 private val LightColors = lightColorScheme(
-    primary = DeepTeal,
-    onPrimary = WarmIvory,
-    primaryContainer = SeaGlass,
-    onPrimaryContainer = DarkTeal,
-    secondary = Coral,
-    onSecondary = WarmIvory,
-    background = WarmIvory,
+    primary = Purple600,
+    onPrimary = Color.White,
+    primaryContainer = Lavender100,
+    onPrimaryContainer = Purple900,
+    secondary = Emerald,
+    onSecondary = Color.White,
+    secondaryContainer = EmeraldSoft,
+    onSecondaryContainer = Color(0xFF113E35),
+    tertiary = Amber,
+    tertiaryContainer = AmberSoft,
+    background = WarmCanvas,
     onBackground = Ink,
-    surface = Color.White,
+    surface = WarmSurface,
     onSurface = Ink,
+    surfaceVariant = Lavender50,
+    onSurfaceVariant = Slate,
+    outline = Border,
+    outlineVariant = Color(0xFFF0EBF2),
+    error = Rose,
+    errorContainer = RoseSoft,
 )
 
 private val DarkColors = darkColorScheme(
-    primary = SeaGlass,
-    onPrimary = DarkTeal,
-    primaryContainer = DeepTeal,
-    onPrimaryContainer = WarmIvory,
-    secondary = Coral,
-    onSecondary = Night,
+    primary = Lavender300,
+    onPrimary = Purple900,
+    primaryContainer = Purple700,
+    onPrimaryContainer = Lavender50,
+    secondary = Color(0xFF84D6C1),
     background = Night,
-    onBackground = WarmIvory,
+    onBackground = Color(0xFFF4EFF8),
     surface = NightSurface,
-    onSurface = WarmIvory,
+    onSurface = Color(0xFFF4EFF8),
+    surfaceVariant = Color(0xFF2C2537),
+    onSurfaceVariant = Color(0xFFCFC6D8),
+    outline = Color(0xFF4A4155),
+)
+
+private val OrderNestTypography = Typography(
+    displaySmall = TextStyle(fontWeight = FontWeight.Bold, fontSize = 36.sp, lineHeight = 42.sp, letterSpacing = (-0.6).sp),
+    headlineLarge = TextStyle(fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 36.sp, letterSpacing = (-0.35).sp),
+    headlineMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 30.sp),
+    titleLarge = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 26.sp),
+    titleMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 22.sp),
+    bodyLarge = TextStyle(fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 24.sp),
+    bodyMedium = TextStyle(fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 21.sp),
+    labelLarge = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp),
+    labelMedium = TextStyle(fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 17.sp),
+)
+
+private val OrderNestShapes = Shapes(
+    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+    small = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+    medium = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+    large = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(30.dp),
 )
 
 @Composable
@@ -55,5 +93,10 @@ fun OrderNestTheme(
         }
     }
 
-    MaterialTheme(colorScheme = colors, content = content)
+    MaterialTheme(
+        colorScheme = colors,
+        typography = OrderNestTypography,
+        shapes = OrderNestShapes,
+        content = content,
+    )
 }

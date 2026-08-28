@@ -1,204 +1,572 @@
 package com.rietalgharib.ordernest.ui
 
+import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.rietalgharib.ordernest.R
 import com.rietalgharib.ordernest.data.Customer
 import com.rietalgharib.ordernest.data.Order
 import com.rietalgharib.ordernest.data.OrderStatus
+import com.rietalgharib.ordernest.ui.theme.*
+import java.text.DateFormat
 import java.text.NumberFormat
+import java.util.Date
 
-private data class Destination(val label: String, val icon: ImageVector)
+private data class Destination(@StringRes val label: Int, val icon: ImageVector)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainShell(userId: String, email: String, onSignOut: () -> Unit) {
+fun MainShell(
+    userId: String,
+    email: String,
+    onSignOut: () -> Unit,
+    language: String,
+    onLanguageChange: (String) -> Unit,
+) {
     val model: BusinessViewModel = viewModel(factory = BusinessViewModel.factory(userId))
     val state by model.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val destinations = listOf(
-        Destination("Dashboard", Icons.Default.Home),
-        Destination("Orders", Icons.AutoMirrored.Filled.List),
-        Destination("Customers", Icons.Default.Person),
+        Destination(R.string.dashboard, Icons.Default.Home),
+        Destination(R.string.orders, Icons.AutoMirrored.Filled.List),
+        Destination(R.string.customers, Icons.Default.Person),
     )
     var selected by remember { mutableIntStateOf(0) }
     var showCustomerDialog by remember { mutableStateOf(false) }
     var showOrderDialog by remember { mutableStateOf(false) }
+    var showAccount by remember { mutableStateOf(false) }
+    var selectedCustomer by remember { mutableStateOf<Customer?>(null) }
 
     LaunchedEffect(state.message) {
         state.message?.let { snackbar.showSnackbar(it); model.clearMessage() }
     }
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbar) },
-        topBar = { TopAppBar(
-            title = { Text(destinations[selected].label, fontWeight = FontWeight.Bold) },
-            actions = { IconButton(onClick = onSignOut) { Icon(Icons.Default.Person, "Sign out") } },
-        ) },
-        bottomBar = { NavigationBar {
-            destinations.forEachIndexed { index, destination -> NavigationBarItem(
-                selected = selected == index,
-                onClick = { selected = index },
-                icon = { Icon(destination.icon, null) },
-                label = { Text(destination.label) },
-            ) }
-        } },
-        floatingActionButton = {
-            if (selected != 0) FloatingActionButton(onClick = {
-                if (selected == 1) showOrderDialog = true else showCustomerDialog = true
-            }) { Icon(Icons.Default.Add, if (selected == 1) "New order" else "New customer") }
+        topBar = {
+            PremiumTopBar(
+                title = stringResource(destinations[selected].label),
+                email = email,
+                onProfile = { showAccount = true },
+            )
         },
-    ) { padding -> when (selected) {
-        0 -> DashboardScreen(email, state.orders, state.customers, Modifier.padding(padding))
-        1 -> OrdersScreen(state.orders, model::advanceStatus, Modifier.padding(padding))
-        else -> CustomersScreen(state.customers, Modifier.padding(padding))
-    } }
+        bottomBar = {
+            PremiumNavigationBar(destinations, selected) { selected = it }
+        },
+        floatingActionButton = {
+            AnimatedVisibility(
+                visible = selected != 0,
+                enter = fadeIn() + slideInVertically { it / 2 },
+                exit = fadeOut() + slideOutVertically { it / 2 },
+            ) {
+                ExtendedFloatingActionButton(
+                    onClick = { if (selected == 1) showOrderDialog = true else showCustomerDialog = true },
+                    icon = { Icon(Icons.Default.Add, null) },
+                    text = { Text(stringResource(if (selected == 1) R.string.new_order else R.string.new_customer)) },
+                    shape = RoundedCornerShape(18.dp),
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                )
+            }
+        },
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            AnimatedContent(
+                targetState = selected,
+                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                label = "mainNavigation",
+            ) { destination ->
+                when (destination) {
+                    0 -> DashboardScreen(email, state.orders, state.customers) { selected = it }
+                    1 -> OrdersScreen(state.orders, model::advanceStatus)
+                    else -> CustomersScreen(state.customers) { selectedCustomer = it }
+                }
+            }
+            if (state.isLoading) LinearProgressIndicator(Modifier.fillMaxWidth().align(Alignment.TopCenter))
+        }
+    }
 
     if (showCustomerDialog) CustomerDialog(
         onDismiss = { showCustomerDialog = false },
         onSave = { name, customerEmail, phone ->
-            model.addCustomer(name, customerEmail, phone); showCustomerDialog = false
+            model.addCustomer(name, customerEmail, phone)
+            showCustomerDialog = false
         },
     )
     if (showOrderDialog) OrderDialog(
         customers = state.customers,
         onDismiss = { showOrderDialog = false },
         onSave = { title, customer, amount, notes ->
-            model.addOrder(title, customer, amount, notes); showOrderDialog = false
+            model.addOrder(title, customer, amount, notes)
+            showOrderDialog = false
         },
+    )
+    selectedCustomer?.let { CustomerDetailDialog(it) { selectedCustomer = null } }
+    if (showAccount) AccountSheet(
+        email = email,
+        language = language,
+        onLanguageChange = onLanguageChange,
+        onSignOut = onSignOut,
+        onDismiss = { showAccount = false },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PremiumTopBar(title: String, email: String, onProfile: () -> Unit) {
+    TopAppBar(
+        title = {
+            Column {
+                Text(title, style = MaterialTheme.typography.headlineMedium)
+                Text(stringResource(R.string.brand_name), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            }
+        },
+        actions = {
+            Surface(
+                modifier = Modifier.padding(end = 16.dp).size(44.dp).clickable(onClick = onProfile),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(email.firstOrNull()?.uppercase() ?: "O", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                }
+            }
+        },
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
     )
 }
 
 @Composable
-private fun DashboardScreen(email: String, orders: List<Order>, customers: List<Customer>, modifier: Modifier) {
-    val openOrders = orders.count { it.status != OrderStatus.Completed.name }
-    val revenue = orders.filter { it.status == OrderStatus.Completed.name }.sumOf { it.amountCents }
-    Column(modifier.fillMaxSize().padding(20.dp)) {
-        Text("Good to see you", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(email, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(24.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StatCard("Open orders", openOrders.toString(), Modifier.weight(1f))
-            StatCard("Customers", customers.size.toString(), Modifier.weight(1f))
+private fun PremiumNavigationBar(destinations: List<Destination>, selected: Int, onSelect: (Int) -> Unit) {
+    Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 14.dp) {
+        NavigationBar(containerColor = Color.Transparent, tonalElevation = 0.dp) {
+            destinations.forEachIndexed { index, destination ->
+                NavigationBarItem(
+                    selected = selected == index,
+                    onClick = { onSelect(index) },
+                    icon = { Icon(destination.icon, null, Modifier.size(22.dp)) },
+                    label = { Text(stringResource(destination.label), style = MaterialTheme.typography.labelMedium) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
+                )
+            }
         }
-        Spacer(Modifier.height(12.dp))
-        StatCard("Completed revenue", money(revenue), Modifier.fillMaxWidth())
-        Spacer(Modifier.height(28.dp))
-        Text("Recent activity", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(10.dp))
-        if (orders.isEmpty()) Text("Add your first customer, then create an order.")
-        else orders.take(3).forEach { Text("${it.title} · ${it.customerName}", Modifier.padding(vertical = 5.dp)) }
     }
 }
 
 @Composable
-private fun OrdersScreen(orders: List<Order>, onAdvance: (Order) -> Unit, modifier: Modifier) {
+private fun DashboardScreen(email: String, orders: List<Order>, customers: List<Customer>, navigate: (Int) -> Unit) {
+    val openOrders = orders.count { it.status != OrderStatus.Completed.name }
+    val completedOrders = orders.count { it.status == OrderStatus.Completed.name }
+    val revenue = orders.filter { it.status == OrderStatus.Completed.name }.sumOf { it.amountCents }
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        item {
+            Text(stringResource(R.string.good_to_see_you), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(email.substringBefore('@'), style = MaterialTheme.typography.headlineLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                MetricCard(R.string.open_orders, openOrders.toString(), Icons.AutoMirrored.Filled.List, Purple600, Lavender100, Modifier.weight(1f)) { navigate(1) }
+                MetricCard(R.string.customers, customers.size.toString(), Icons.Default.Person, Emerald, EmeraldSoft, Modifier.weight(1f)) { navigate(2) }
+            }
+        }
+        item {
+            RevenueCard(revenue, completedOrders)
+        }
+        item {
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                Text(stringResource(R.string.recent_activity), style = MaterialTheme.typography.titleLarge)
+                if (orders.isNotEmpty()) TextButton(onClick = { navigate(1) }) { Text(stringResource(R.string.view_all)) }
+            }
+        }
+        if (orders.isEmpty()) item { EmptyState(Icons.AutoMirrored.Filled.List, R.string.recent_activity, R.string.add_first_activity) }
+        else items(orders.take(4), key = { it.id }) { ActivityRow(it) }
+        item { Spacer(Modifier.height(18.dp)) }
+    }
+}
+
+@Composable
+private fun MetricCard(
+    @StringRes label: Int,
+    value: String,
+    icon: ImageVector,
+    accent: Color,
+    softColor: Color,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
+    Surface(
+        modifier = modifier.height(142.dp).clickable(onClick = onClick),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = 2.dp,
+    ) {
+        Column(Modifier.padding(16.dp), Arrangement.SpaceBetween) {
+            Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(softColor), contentAlignment = Alignment.Center) {
+                Icon(icon, null, Modifier.size(20.dp), tint = accent)
+            }
+            Column {
+                Text(value, style = MaterialTheme.typography.headlineMedium, color = accent)
+                Text(stringResource(label), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Composable
+private fun RevenueCard(revenue: Long, completedOrders: Int) {
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = Purple700,
+        contentColor = Color.White,
+        shadowElevation = 7.dp,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.padding(22.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Column {
+                Text(stringResource(R.string.completed_revenue), color = Lavender300, style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(6.dp))
+                Text(money(revenue), style = MaterialTheme.typography.headlineLarge)
+                Spacer(Modifier.height(5.dp))
+                Text(stringResource(R.string.order_count, completedOrders), color = Lavender300, style = MaterialTheme.typography.labelMedium)
+            }
+            Surface(shape = CircleShape, color = Color.White.copy(alpha = 0.12f)) {
+                Icon(Icons.Default.Star, null, Modifier.padding(15.dp).size(28.dp), tint = Color.White)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActivityRow(order: Order) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(42.dp).clip(CircleShape).background(statusColors(order.status).second), contentAlignment = Alignment.Center) {
+                Icon(Icons.AutoMirrored.Filled.List, null, Modifier.size(20.dp), tint = statusColors(order.status).first)
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(order.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(order.customerName, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(dateLabel(order.createdAt), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text(money(order.amountCents), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+@Composable
+private fun OrdersScreen(orders: List<Order>, onAdvance: (Order) -> Unit) {
     var query by remember { mutableStateOf("") }
     val filtered = orders.filter { it.title.contains(query, true) || it.customerName.contains(query, true) }
-    Column(modifier.fillMaxSize().padding(16.dp)) {
-        OutlinedTextField(query, { query = it }, label = { Text("Search orders") }, modifier = Modifier.fillMaxWidth())
-        Spacer(Modifier.height(12.dp))
-        if (filtered.isEmpty()) EmptyMessage("No orders yet", "Tap + after adding a customer.")
-        else LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+        SearchField(query, { query = it }, R.string.search_orders)
+        Spacer(Modifier.height(16.dp))
+        if (filtered.isEmpty()) EmptyState(Icons.AutoMirrored.Filled.List, R.string.no_orders, R.string.no_orders_body)
+        else LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 104.dp)) {
+            item { Text(stringResource(R.string.order_count, filtered.size), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             items(filtered, key = { it.id }) { order -> OrderCard(order, onAdvance) }
         }
     }
 }
 
 @Composable
-private fun CustomersScreen(customers: List<Customer>, modifier: Modifier) {
+private fun CustomersScreen(customers: List<Customer>, onCustomer: (Customer) -> Unit) {
     var query by remember { mutableStateOf("") }
-    val filtered = customers.filter { it.name.contains(query, true) || it.email.contains(query, true) }
-    Column(modifier.fillMaxSize().padding(16.dp)) {
-        OutlinedTextField(query, { query = it }, label = { Text("Search customers") }, modifier = Modifier.fillMaxWidth())
-        Spacer(Modifier.height(12.dp))
-        if (filtered.isEmpty()) EmptyMessage("No customers yet", "Tap + to add your first customer.")
-        else LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(filtered, key = { it.id }) { customer -> Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp)) {
-                    Text(customer.name, fontWeight = FontWeight.Bold)
-                    if (customer.email.isNotBlank()) Text(customer.email)
-                    if (customer.phone.isNotBlank()) Text(customer.phone)
-                }
-            } }
+    val filtered = customers.filter { it.name.contains(query, true) || it.email.contains(query, true) || it.phone.contains(query, true) }
+    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+        SearchField(query, { query = it }, R.string.search_customers)
+        Spacer(Modifier.height(16.dp))
+        if (filtered.isEmpty()) EmptyState(Icons.Default.Person, R.string.no_customers, R.string.no_customers_body)
+        else LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 104.dp)) {
+            item { Text(stringResource(R.string.customer_count, filtered.size), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            items(filtered, key = { it.id }) { customer -> CustomerCard(customer) { onCustomer(customer) } }
+        }
+    }
+}
+
+@Composable
+private fun SearchField(value: String, onValueChange: (String) -> Unit, @StringRes label: Int) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        placeholder = { Text(stringResource(label)) },
+        leadingIcon = { Icon(Icons.Default.Search, null) },
+        singleLine = true,
+        shape = RoundedCornerShape(16.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+            focusedContainerColor = MaterialTheme.colorScheme.surface,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+        ),
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+private fun CustomerCard(customer: Customer, onClick: () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = 1.dp,
+    ) {
+        Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(48.dp).clip(CircleShape).background(avatarColor(customer.name)), contentAlignment = Alignment.Center) {
+                Text(initials(customer.name), style = MaterialTheme.typography.titleMedium, color = Purple700)
+            }
+            Spacer(Modifier.width(13.dp))
+            Column(Modifier.weight(1f)) {
+                Text(customer.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (customer.email.isNotBlank()) Text(customer.email, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (customer.phone.isNotBlank()) Text(customer.phone, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(19.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f))
         }
     }
 }
 
 @Composable
 private fun OrderCard(order: Order, onAdvance: (Order) -> Unit) {
-    Card(Modifier.fillMaxWidth().clickable { onAdvance(order) }) {
+    val colors = statusColors(order.status)
+    Surface(
+        modifier = Modifier.fillMaxWidth().clickable { onAdvance(order) },
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = 1.dp,
+    ) {
         Column(Modifier.padding(16.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(order.title, fontWeight = FontWeight.Bold)
-                Text(money(order.amountCents), color = MaterialTheme.colorScheme.primary)
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Top) {
+                Column(Modifier.weight(1f)) {
+                    Text(order.title, style = MaterialTheme.typography.titleMedium)
+                    Text(order.customerName, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Text(money(order.amountCents), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
             }
-            Text(order.customerName, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(statusLabel(order.status), style = MaterialTheme.typography.labelMedium)
-            Text("Tap to advance status", style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(14.dp))
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                Surface(shape = CircleShape, color = colors.second) {
+                    Text(statusLabel(order.status), Modifier.padding(horizontal = 10.dp, vertical = 5.dp), style = MaterialTheme.typography.labelMedium, color = colors.first)
+                }
+                Text(stringResource(R.string.tap_advance), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }
 
 @Composable
+private fun EmptyState(icon: ImageVector, @StringRes title: Int, @StringRes body: Int) {
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 30.dp, vertical = 64.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.size(74.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+            Icon(icon, null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.primary)
+        }
+        Spacer(Modifier.height(18.dp))
+        Text(stringResource(title), style = MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.height(7.dp))
+        Text(stringResource(body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    }
+}
+
+@Composable
 private fun CustomerDialog(onDismiss: () -> Unit, onSave: (String, String, String) -> Unit) {
-    var name by remember { mutableStateOf("") }; var email by remember { mutableStateOf("") }; var phone by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
     AlertDialog(
-        onDismissRequest = onDismiss, title = { Text("New customer") },
-        text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedTextField(name, { name = it }, label = { Text("Name") })
-            OutlinedTextField(email, { email = it }, label = { Text("Email") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
-            OutlinedTextField(phone, { phone = it }, label = { Text("Phone") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
-        } },
-        confirmButton = { Button(onClick = { onSave(name, email, phone) }) { Text("Save") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.new_customer)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                DialogField(name, { name = it }, R.string.name)
+                DialogField(email, { email = it }, R.string.email, KeyboardType.Email)
+                DialogField(phone, { phone = it }, R.string.phone, KeyboardType.Phone)
+            }
+        },
+        confirmButton = { Button(onClick = { onSave(name, email, phone) }) { Text(stringResource(R.string.save_customer)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        shape = RoundedCornerShape(24.dp),
     )
 }
 
 @Composable
 private fun OrderDialog(customers: List<Customer>, onDismiss: () -> Unit, onSave: (String, Customer?, String, String) -> Unit) {
-    var title by remember { mutableStateOf("") }; var amount by remember { mutableStateOf("") }; var notes by remember { mutableStateOf("") }
-    var customer by remember { mutableStateOf<Customer?>(customers.firstOrNull()) }; var expanded by remember { mutableStateOf(false) }
+    var title by remember { mutableStateOf("") }
+    var amount by remember { mutableStateOf("") }
+    var notes by remember { mutableStateOf("") }
+    var customer by remember { mutableStateOf<Customer?>(customers.firstOrNull()) }
+    var expanded by remember { mutableStateOf(false) }
     AlertDialog(
-        onDismissRequest = onDismiss, title = { Text("New order") },
-        text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedTextField(title, { title = it }, label = { Text("Order title") })
-            TextButton(onClick = { expanded = true }) { Text(customer?.name ?: "Choose customer") }
-            DropdownMenu(expanded, { expanded = false }) { customers.forEach { option ->
-                DropdownMenuItem({ Text(option.name) }, { customer = option; expanded = false })
-            } }
-            OutlinedTextField(amount, { amount = it }, label = { Text("Amount") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-            OutlinedTextField(notes, { notes = it }, label = { Text("Notes") })
-        } },
-        confirmButton = { Button(onClick = { onSave(title, customer, amount, notes) }) { Text("Save") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.new_order)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                DialogField(title, { title = it }, R.string.order_title)
+                Box {
+                    OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+                        Text(customer?.name ?: stringResource(R.string.choose_customer), Modifier.weight(1f))
+                        Icon(Icons.Default.ArrowDropDown, null)
+                    }
+                    DropdownMenu(expanded, { expanded = false }) {
+                        customers.forEach { option -> DropdownMenuItem({ Text(option.name) }, { customer = option; expanded = false }) }
+                    }
+                }
+                DialogField(amount, { amount = it }, R.string.amount, KeyboardType.Decimal)
+                DialogField(notes, { notes = it }, R.string.notes)
+            }
+        },
+        confirmButton = { Button(onClick = { onSave(title, customer, amount, notes) }) { Text(stringResource(R.string.save_order)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        shape = RoundedCornerShape(24.dp),
     )
 }
 
-@Composable private fun StatCard(label: String, value: String, modifier: Modifier) { Card(modifier) { Column(Modifier.padding(18.dp)) {
-    Text(label); Spacer(Modifier.height(8.dp)); Text(value, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-} } }
+@Composable
+private fun DialogField(value: String, onValueChange: (String) -> Unit, @StringRes label: Int, type: KeyboardType = KeyboardType.Text) {
+    OutlinedTextField(
+        value,
+        onValueChange,
+        label = { Text(stringResource(label)) },
+        keyboardOptions = KeyboardOptions(keyboardType = type),
+        singleLine = true,
+        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
 
-@Composable private fun EmptyMessage(title: String, subtitle: String) { Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-    Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold); Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant)
-} }
+@Composable
+private fun CustomerDetailDialog(customer: Customer, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = {
+            Box(Modifier.size(58.dp).clip(CircleShape).background(avatarColor(customer.name)), contentAlignment = Alignment.Center) {
+                Text(initials(customer.name), style = MaterialTheme.typography.titleLarge, color = Purple700)
+            }
+        },
+        title = { Text(customer.name) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.contact_details), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (customer.email.isNotBlank()) ContactRow(Icons.Default.Email, customer.email)
+                if (customer.phone.isNotBlank()) ContactRow(Icons.Default.Phone, customer.phone)
+                if (customer.email.isBlank() && customer.phone.isBlank()) Text(stringResource(R.string.no_contact_details))
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
+        shape = RoundedCornerShape(24.dp),
+    )
+}
 
+@Composable
+private fun ContactRow(icon: ImageVector, value: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.width(10.dp))
+        Text(value, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AccountSheet(
+    email: String,
+    language: String,
+    onLanguageChange: (String) -> Unit,
+    onSignOut: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
+            Text(stringResource(R.string.account), style = MaterialTheme.typography.headlineMedium)
+            Spacer(Modifier.height(6.dp))
+            Text(stringResource(R.string.signed_in_as), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(email, style = MaterialTheme.typography.bodyLarge)
+            HorizontalDivider(Modifier.padding(vertical = 20.dp))
+            Text(stringResource(R.string.language), style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(10.dp))
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                SegmentedButton(selected = language == "en", onClick = { onLanguageChange("en") }, shape = SegmentedButtonDefaults.itemShape(0, 2)) { Text(stringResource(R.string.english)) }
+                SegmentedButton(selected = language == "ar", onClick = { onLanguageChange("ar") }, shape = SegmentedButtonDefaults.itemShape(1, 2)) { Text(stringResource(R.string.arabic)) }
+            }
+            Spacer(Modifier.height(20.dp))
+            OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(15.dp)) {
+                Icon(Icons.Default.ExitToApp, null)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.sign_out))
+            }
+        }
+    }
+}
+
+@Composable
+private fun statusColors(status: String): Pair<Color, Color> = when (status) {
+    OrderStatus.Completed.name -> Emerald to EmeraldSoft
+    OrderStatus.InProgress.name -> Amber to AmberSoft
+    else -> Purple600 to Lavender100
+}
+
+@Composable
+private fun statusLabel(status: String) = stringResource(
+    when (status) {
+        OrderStatus.Completed.name -> R.string.status_completed
+        OrderStatus.InProgress.name -> R.string.status_in_progress
+        else -> R.string.status_pending
+    },
+)
+
+@Composable private fun avatarColor(name: String) = if (name.length % 2 == 0) Lavender100 else EmeraldSoft
+private fun initials(name: String) = name.trim().split(Regex("\\s+")).filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }.ifBlank { "?" }
 private fun money(cents: Long) = NumberFormat.getCurrencyInstance().format(cents / 100.0)
-private fun statusLabel(status: String) = when (status) { OrderStatus.InProgress.name -> "In progress"; OrderStatus.Completed.name -> "Completed"; else -> "Pending" }
+private fun dateLabel(timestamp: Long): String = if (timestamp <= 0) "" else DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(timestamp))
