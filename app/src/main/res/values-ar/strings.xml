@@ -3,6 +3,10 @@
     <string name="app_name">أوردر نست</string>
     <string name="brand_name">ORDERNEST</string>
     <string name="language">اللغة</string>
+    <string name="appearance">المظهر</string>
+    <string name="theme_system">النظام</string>
+    <string name="theme_light">فاتح</string>
+    <string name="theme_dark">داكن</string>
     <string name="english">English</string>
     <string name="arabic">العربية</string>
     <string name="skip">تخطي</string>

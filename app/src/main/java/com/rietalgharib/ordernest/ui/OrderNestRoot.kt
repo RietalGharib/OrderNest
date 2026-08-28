@@ -9,10 +9,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rietalgharib.ordernest.LocalePreferences
+import com.rietalgharib.ordernest.ThemeMode
 
 @Composable
 fun OrderNestRoot(
     onLanguageChange: (String) -> Unit,
+    themeMode: ThemeMode,
+    onThemeModeChange: (ThemeMode) -> Unit,
     appViewModel: AppViewModel = viewModel(),
 ) {
     val context = LocalContext.current
@@ -50,6 +53,8 @@ fun OrderNestRoot(
             onSignOut = appViewModel::signOut,
             language = LocalePreferences.language(context),
             onLanguageChange = onLanguageChange,
+            themeMode = themeMode,
+            onThemeModeChange = onThemeModeChange,
         )
     }
 }

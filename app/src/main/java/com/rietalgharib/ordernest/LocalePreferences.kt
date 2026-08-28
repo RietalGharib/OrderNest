@@ -4,10 +4,25 @@ import android.content.Context
 import android.content.res.Configuration
 import java.util.Locale
 
+enum class ThemeMode { System, Light, Dark }
+
 object LocalePreferences {
     private const val PreferencesName = "ordernest_preferences"
     private const val LanguageKey = "language"
     private const val OnboardingKey = "onboarding_complete"
+    private const val ThemeKey = "theme_mode"
+
+    fun themeMode(context: Context): ThemeMode = runCatching {
+        ThemeMode.valueOf(
+            context.getSharedPreferences(PreferencesName, Context.MODE_PRIVATE)
+                .getString(ThemeKey, ThemeMode.System.name) ?: ThemeMode.System.name,
+        )
+    }.getOrDefault(ThemeMode.System)
+
+    fun setThemeMode(context: Context, mode: ThemeMode) {
+        context.getSharedPreferences(PreferencesName, Context.MODE_PRIVATE)
+            .edit().putString(ThemeKey, mode.name).apply()
+    }
 
     fun language(context: Context): String = context
         .getSharedPreferences(PreferencesName, Context.MODE_PRIVATE)

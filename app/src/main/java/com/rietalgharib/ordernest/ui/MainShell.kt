@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rietalgharib.ordernest.R
+import com.rietalgharib.ordernest.ThemeMode
 import com.rietalgharib.ordernest.data.Customer
 import com.rietalgharib.ordernest.data.Order
 import com.rietalgharib.ordernest.data.OrderStatus
@@ -68,6 +69,8 @@ fun MainShell(
     onSignOut: () -> Unit,
     language: String,
     onLanguageChange: (String) -> Unit,
+    themeMode: ThemeMode,
+    onThemeModeChange: (ThemeMode) -> Unit,
 ) {
     val model: BusinessViewModel = viewModel(factory = BusinessViewModel.factory(userId))
     val state by model.state.collectAsStateWithLifecycle()
@@ -154,6 +157,8 @@ fun MainShell(
         email = email,
         language = language,
         onLanguageChange = onLanguageChange,
+        themeMode = themeMode,
+        onThemeModeChange = onThemeModeChange,
         onSignOut = onSignOut,
         onDismiss = { showAccount = false },
     )
@@ -231,8 +236,8 @@ private fun DashboardScreen(email: String, orders: List<Order>, customers: List<
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                MetricCard(R.string.open_orders, openOrders.toString(), stringResource(R.string.order_breakdown, pendingOrders, inProgressOrders), Icons.AutoMirrored.Filled.List, Purple600, Lavender100, Modifier.weight(1f)) { navigate(1) }
-                MetricCard(R.string.customers, customers.size.toString(), null, Icons.Default.Person, Emerald, EmeraldSoft, Modifier.weight(1f)) { navigate(2) }
+                MetricCard(R.string.open_orders, openOrders.toString(), stringResource(R.string.order_breakdown, pendingOrders, inProgressOrders), Icons.AutoMirrored.Filled.List, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primaryContainer, Modifier.weight(1f)) { navigate(1) }
+                MetricCard(R.string.customers, customers.size.toString(), null, Icons.Default.Person, MaterialTheme.colorScheme.secondary, MaterialTheme.colorScheme.secondaryContainer, Modifier.weight(1f)) { navigate(2) }
             }
         }
         item {
@@ -271,7 +276,7 @@ private fun WelcomeCard(userName: String) {
                 Spacer(Modifier.height(4.dp))
                 Text(userName, style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            IconContainer(Icons.Default.Home, Purple700, Lavender100, 48.dp)
+            IconContainer(Icons.Default.Home, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primaryContainer, 48.dp)
         }
     }
 }
@@ -350,14 +355,14 @@ private fun SectionHeader(@StringRes title: Int, showAction: Boolean, onAction: 
 
 @Composable
 private fun StatusChip() {
-    Surface(shape = CircleShape, color = EmeraldSoft) {
+    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
         Row(
             Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(6.dp).clip(CircleShape).background(Emerald))
+            Box(Modifier.size(6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondary))
             Spacer(Modifier.width(5.dp))
-            Text(stringResource(R.string.active), style = MaterialTheme.typography.labelMedium, color = Emerald)
+            Text(stringResource(R.string.active), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
         }
     }
 }
@@ -381,7 +386,7 @@ private fun RevenueCard(revenue: Long, completedOrders: Int) {
                 Text(stringResource(R.string.order_count, completedOrders), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
                 Text(stringResource(R.string.revenue_caption), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
             }
-            IconContainer(Icons.Default.Star, Emerald, EmeraldSoft, 54.dp)
+            IconContainer(Icons.Default.Star, MaterialTheme.colorScheme.secondary, MaterialTheme.colorScheme.secondaryContainer, 54.dp)
         }
     }
 }
@@ -682,6 +687,8 @@ private fun AccountSheet(
     email: String,
     language: String,
     onLanguageChange: (String) -> Unit,
+    themeMode: ThemeMode,
+    onThemeModeChange: (ThemeMode) -> Unit,
     onSignOut: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -698,6 +705,14 @@ private fun AccountSheet(
                 SegmentedButton(selected = language == "en", onClick = { onLanguageChange("en") }, shape = SegmentedButtonDefaults.itemShape(0, 2)) { Text(stringResource(R.string.english)) }
                 SegmentedButton(selected = language == "ar", onClick = { onLanguageChange("ar") }, shape = SegmentedButtonDefaults.itemShape(1, 2)) { Text(stringResource(R.string.arabic)) }
             }
+            HorizontalDivider(Modifier.padding(vertical = 20.dp))
+            Text(stringResource(R.string.appearance), style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(10.dp))
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                SegmentedButton(selected = themeMode == ThemeMode.System, onClick = { onThemeModeChange(ThemeMode.System) }, shape = SegmentedButtonDefaults.itemShape(0, 3)) { Text(stringResource(R.string.theme_system)) }
+                SegmentedButton(selected = themeMode == ThemeMode.Light, onClick = { onThemeModeChange(ThemeMode.Light) }, shape = SegmentedButtonDefaults.itemShape(1, 3)) { Text(stringResource(R.string.theme_light)) }
+                SegmentedButton(selected = themeMode == ThemeMode.Dark, onClick = { onThemeModeChange(ThemeMode.Dark) }, shape = SegmentedButtonDefaults.itemShape(2, 3)) { Text(stringResource(R.string.theme_dark)) }
+            }
             Spacer(Modifier.height(20.dp))
             OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(10.dp)) {
                 Icon(Icons.Default.ExitToApp, null)
@@ -710,9 +725,9 @@ private fun AccountSheet(
 
 @Composable
 private fun statusColors(status: String): Pair<Color, Color> = when (status) {
-    OrderStatus.Completed.name -> Emerald to EmeraldSoft
-    OrderStatus.InProgress.name -> Amber to AmberSoft
-    else -> Purple600 to Lavender100
+    OrderStatus.Completed.name -> MaterialTheme.colorScheme.secondary to MaterialTheme.colorScheme.secondaryContainer
+    OrderStatus.InProgress.name -> MaterialTheme.colorScheme.tertiary to MaterialTheme.colorScheme.tertiaryContainer
+    else -> MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.primaryContainer
 }
 
 @Composable
