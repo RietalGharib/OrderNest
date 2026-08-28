@@ -18,8 +18,14 @@ class FirestoreBusinessRepository(
             .orderBy("createdAt", Query.Direction.DESCENDING)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) close(error)
-                else trySend(snapshot?.documents.orEmpty().mapNotNull { document ->
-                    document.toObject(Customer::class.java)?.copy(id = document.id)
+                else trySend(snapshot?.documents.orEmpty().map { document ->
+                    Customer(
+                        id = document.id,
+                        name = document.getString("name").orEmpty(),
+                        email = document.getString("email").orEmpty(),
+                        phone = document.getString("phone").orEmpty(),
+                        createdAt = document.getLong("createdAt") ?: 0L,
+                    )
                 })
             }
         awaitClose { registration.remove() }
@@ -30,8 +36,17 @@ class FirestoreBusinessRepository(
             .orderBy("createdAt", Query.Direction.DESCENDING)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) close(error)
-                else trySend(snapshot?.documents.orEmpty().mapNotNull { document ->
-                    document.toObject(Order::class.java)?.copy(id = document.id)
+                else trySend(snapshot?.documents.orEmpty().map { document ->
+                    Order(
+                        id = document.id,
+                        title = document.getString("title").orEmpty(),
+                        customerId = document.getString("customerId").orEmpty(),
+                        customerName = document.getString("customerName").orEmpty(),
+                        amountCents = document.getLong("amountCents") ?: 0L,
+                        notes = document.getString("notes").orEmpty(),
+                        status = document.getString("status") ?: OrderStatus.Pending.name,
+                        createdAt = document.getLong("createdAt") ?: 0L,
+                    )
                 })
             }
         awaitClose { registration.remove() }
