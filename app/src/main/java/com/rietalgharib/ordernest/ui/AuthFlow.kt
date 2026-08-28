@@ -2,6 +2,7 @@ package com.rietalgharib.ordernest.ui
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -12,7 +13,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -21,8 +21,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.rietalgharib.ordernest.R
-import com.rietalgharib.ordernest.ui.theme.Lavender100
-import com.rietalgharib.ordernest.ui.theme.Lavender50
 
 private const val LoginRoute = "login"
 private const val SignUpRoute = "signup"
@@ -101,26 +99,18 @@ private fun AuthScreen(
     var password by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
 
-    Box(
-        Modifier.fillMaxSize().background(
-            Brush.verticalGradient(listOf(MaterialTheme.colorScheme.background, Lavender50)),
-        ),
-    ) {
-        Box(
-            Modifier.size(260.dp).offset(x = (-90).dp, y = (-80).dp)
-                .background(Lavender100.copy(alpha = 0.72f), CircleShape),
-        )
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState())
                 .windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 24.dp, vertical = 20.dp),
         ) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Text(stringResource(R.string.brand_name), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                AssistChip(
+                OutlinedButton(
                     onClick = { onLanguageChange(if (language == "ar") "en" else "ar") },
-                    label = { Text(if (language == "ar") "EN" else "العربية") },
-                    shape = CircleShape,
-                )
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                ) { Text(if (language == "ar") "EN" else "العربية") }
             }
             Spacer(Modifier.height(72.dp))
             Text(stringResource(title), style = MaterialTheme.typography.displaySmall)
@@ -128,10 +118,11 @@ private fun AuthScreen(
             Text(stringResource(subtitle), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(36.dp))
             Surface(
-                shape = RoundedCornerShape(26.dp),
+                shape = RoundedCornerShape(18.dp),
                 color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 1.dp,
-                shadowElevation = 4.dp,
+                tonalElevation = 0.dp,
+                shadowElevation = 1.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -144,7 +135,7 @@ private fun AuthScreen(
                         onClick = { onSubmit(email, password, confirmation) },
                         enabled = !isSubmitting,
                         modifier = Modifier.fillMaxWidth().height(54.dp),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(10.dp),
                     ) {
                         if (isSubmitting) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
                         else Text(stringResource(actionLabel))
@@ -180,7 +171,7 @@ private fun PremiumTextField(
         visualTransformation = if (password) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         singleLine = true,
-        shape = RoundedCornerShape(15.dp),
+        shape = RoundedCornerShape(10.dp),
         modifier = Modifier.fillMaxWidth(),
     )
 }

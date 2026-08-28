@@ -101,7 +101,7 @@ fun MainShell(
                     onClick = { if (selected == 1) showOrderDialog = true else showCustomerDialog = true },
                     icon = { Icon(Icons.Default.Add, null) },
                     text = { Text(stringResource(if (selected == 1) R.string.new_order else R.string.new_customer)) },
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(12.dp),
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                 )
@@ -163,8 +163,8 @@ private fun PremiumTopBar(title: String, email: String, onProfile: () -> Unit) {
             Surface(
                 modifier = Modifier.padding(end = 16.dp).size(44.dp).clickable(onClick = onProfile),
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(email.firstOrNull()?.uppercase() ?: "O", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
@@ -177,7 +177,11 @@ private fun PremiumTopBar(title: String, email: String, onProfile: () -> Unit) {
 
 @Composable
 private fun PremiumNavigationBar(destinations: List<Destination>, selected: Int, onSelect: (Int) -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 14.dp) {
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 3.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
         NavigationBar(containerColor = Color.Transparent, tonalElevation = 0.dp) {
             destinations.forEachIndexed { index, destination ->
                 NavigationBarItem(
@@ -188,7 +192,7 @@ private fun PremiumNavigationBar(destinations: List<Destination>, selected: Int,
                     colors = NavigationBarItemDefaults.colors(
                         selectedIconColor = MaterialTheme.colorScheme.primary,
                         selectedTextColor = MaterialTheme.colorScheme.primary,
-                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                        indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
                         unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     ),
@@ -254,17 +258,17 @@ private fun MetricCard(
 ) {
     Surface(
         modifier = modifier.height(142.dp).clickable(onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(10.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shadowElevation = 2.dp,
+        shadowElevation = 1.dp,
     ) {
         Column(Modifier.padding(16.dp), Arrangement.SpaceBetween) {
-            Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(softColor), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(36.dp).clip(RoundedCornerShape(9.dp)).background(softColor), contentAlignment = Alignment.Center) {
                 Icon(icon, null, Modifier.size(20.dp), tint = accent)
             }
             Column {
-                Text(value, style = MaterialTheme.typography.headlineMedium, color = accent)
+                Text(value, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface)
                 Text(stringResource(label), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -274,22 +278,23 @@ private fun MetricCard(
 @Composable
 private fun RevenueCard(revenue: Long, completedOrders: Int) {
     Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = Purple700,
-        contentColor = Color.White,
-        shadowElevation = 7.dp,
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = 1.dp,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(Modifier.padding(22.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Column {
-                Text(stringResource(R.string.completed_revenue), color = Lavender300, style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.completed_revenue), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(6.dp))
-                Text(money(revenue), style = MaterialTheme.typography.headlineLarge)
+                Text(money(revenue), style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.height(5.dp))
-                Text(stringResource(R.string.order_count, completedOrders), color = Lavender300, style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.order_count, completedOrders), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
             }
-            Surface(shape = CircleShape, color = Color.White.copy(alpha = 0.12f)) {
-                Icon(Icons.Default.Star, null, Modifier.padding(15.dp).size(28.dp), tint = Color.White)
+            Surface(shape = RoundedCornerShape(12.dp), color = EmeraldSoft) {
+                Icon(Icons.Default.Star, null, Modifier.padding(14.dp).size(24.dp), tint = Emerald)
             }
         }
     }
@@ -299,12 +304,12 @@ private fun RevenueCard(revenue: Long, completedOrders: Int) {
 private fun ActivityRow(order: Order, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(42.dp).clip(CircleShape).background(statusColors(order.status).second), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(statusColors(order.status).second), contentAlignment = Alignment.Center) {
                 Icon(Icons.AutoMirrored.Filled.List, null, Modifier.size(20.dp), tint = statusColors(order.status).first)
             }
             Spacer(Modifier.width(12.dp))
@@ -389,13 +394,13 @@ private fun SearchField(value: String, onValueChange: (String) -> Unit, @StringR
 private fun CustomerCard(customer: Customer, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Surface(
         modifier = modifier.fillMaxWidth().clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         shadowElevation = 1.dp,
     ) {
         Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(48.dp).clip(CircleShape).background(avatarColor(customer.name)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(44.dp).clip(RoundedCornerShape(11.dp)).background(avatarColor(customer.name)), contentAlignment = Alignment.Center) {
                 Text(initials(customer.name), style = MaterialTheme.typography.titleMedium, color = Purple700)
             }
             Spacer(Modifier.width(13.dp))
@@ -416,7 +421,7 @@ private fun OrderCard(order: Order, onAdvance: (Order) -> Unit, modifier: Modifi
     val animatedContainer by animateColorAsState(colors.second, tween(360), label = "statusContainer")
     Surface(
         modifier = modifier.fillMaxWidth().clickable { onAdvance(order) },
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         shadowElevation = 1.dp,
@@ -460,7 +465,7 @@ private fun EmptyState(icon: ImageVector, @StringRes title: Int, @StringRes body
         Modifier.fillMaxWidth().padding(horizontal = 30.dp, vertical = 64.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.size(74.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(64.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surface), contentAlignment = Alignment.Center) {
             Icon(icon, null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.primary)
         }
         Spacer(Modifier.height(18.dp))
@@ -487,7 +492,7 @@ private fun CustomerDialog(onDismiss: () -> Unit, onSave: (String, String, Strin
         },
         confirmButton = { Button(onClick = { onSave(name, email, phone) }) { Text(stringResource(R.string.save_customer)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(18.dp),
     )
 }
 
@@ -505,7 +510,7 @@ private fun OrderDialog(customers: List<Customer>, onDismiss: () -> Unit, onSave
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 DialogField(title, { title = it }, R.string.order_title)
                 Box {
-                    OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+                    OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp)) {
                         Text(customer?.name ?: stringResource(R.string.choose_customer), Modifier.weight(1f))
                         Icon(Icons.Default.ArrowDropDown, null)
                     }
@@ -519,7 +524,7 @@ private fun OrderDialog(customers: List<Customer>, onDismiss: () -> Unit, onSave
         },
         confirmButton = { Button(onClick = { onSave(title, customer, amount, notes) }) { Text(stringResource(R.string.save_order)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(18.dp),
     )
 }
 
@@ -531,7 +536,7 @@ private fun DialogField(value: String, onValueChange: (String) -> Unit, @StringR
         label = { Text(stringResource(label)) },
         keyboardOptions = KeyboardOptions(keyboardType = type),
         singleLine = true,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(10.dp),
         modifier = Modifier.fillMaxWidth(),
     )
 }
@@ -541,7 +546,7 @@ private fun CustomerDetailDialog(customer: Customer, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = {
-            Box(Modifier.size(58.dp).clip(CircleShape).background(avatarColor(customer.name)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)).background(avatarColor(customer.name)), contentAlignment = Alignment.Center) {
                 Text(initials(customer.name), style = MaterialTheme.typography.titleLarge, color = Purple700)
             }
         },
@@ -555,7 +560,7 @@ private fun CustomerDetailDialog(customer: Customer, onDismiss: () -> Unit) {
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(18.dp),
     )
 }
 
@@ -577,7 +582,7 @@ private fun AccountSheet(
     onSignOut: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)) {
+    ModalBottomSheet(onDismissRequest = onDismiss, shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
             Text(stringResource(R.string.account), style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(6.dp))
@@ -591,7 +596,7 @@ private fun AccountSheet(
                 SegmentedButton(selected = language == "ar", onClick = { onLanguageChange("ar") }, shape = SegmentedButtonDefaults.itemShape(1, 2)) { Text(stringResource(R.string.arabic)) }
             }
             Spacer(Modifier.height(20.dp))
-            OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(15.dp)) {
+            OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(10.dp)) {
                 Icon(Icons.Default.ExitToApp, null)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.sign_out))
@@ -616,7 +621,7 @@ private fun statusLabel(status: String) = stringResource(
     },
 )
 
-@Composable private fun avatarColor(name: String) = if (name.length % 2 == 0) Lavender100 else EmeraldSoft
+@Composable private fun avatarColor(name: String) = MaterialTheme.colorScheme.surfaceVariant
 private fun initials(name: String) = name.trim().split(Regex("\\s+")).filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }.ifBlank { "?" }
 private fun money(cents: Long) = NumberFormat.getCurrencyInstance().format(cents / 100.0)
 private fun dateLabel(timestamp: Long): String = if (timestamp <= 0) "" else DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(timestamp))

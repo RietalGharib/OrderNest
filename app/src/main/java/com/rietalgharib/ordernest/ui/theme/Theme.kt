@@ -19,24 +19,24 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 
 private val LightColors = lightColorScheme(
-    primary = Purple600,
+    primary = Purple700,
     onPrimary = Color.White,
     primaryContainer = Lavender100,
     onPrimaryContainer = Purple900,
-    secondary = Emerald,
+    secondary = Purple600,
     onSecondary = Color.White,
-    secondaryContainer = EmeraldSoft,
-    onSecondaryContainer = Color(0xFF113E35),
+    secondaryContainer = Lavender100,
+    onSecondaryContainer = Purple900,
     tertiary = Amber,
     tertiaryContainer = AmberSoft,
     background = WarmCanvas,
     onBackground = Ink,
     surface = WarmSurface,
     onSurface = Ink,
-    surfaceVariant = Lavender50,
+    surfaceVariant = NeutralSoft,
     onSurfaceVariant = Slate,
     outline = Border,
-    outlineVariant = Color(0xFFF0EBF2),
+    outlineVariant = Color(0xFFF0EDEF),
     error = Rose,
     errorContainer = RoseSoft,
 )
@@ -57,8 +57,8 @@ private val DarkColors = darkColorScheme(
 )
 
 private val OrderNestTypography = Typography(
-    displaySmall = TextStyle(fontWeight = FontWeight.Bold, fontSize = 36.sp, lineHeight = 42.sp, letterSpacing = (-0.6).sp),
-    headlineLarge = TextStyle(fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 36.sp, letterSpacing = (-0.35).sp),
+    displaySmall = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 34.sp, lineHeight = 40.sp, letterSpacing = (-0.5).sp),
+    headlineLarge = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 30.sp, lineHeight = 36.sp, letterSpacing = (-0.3).sp),
     headlineMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 30.sp),
     titleLarge = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 26.sp),
     titleMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 22.sp),
@@ -69,11 +69,11 @@ private val OrderNestTypography = Typography(
 )
 
 private val OrderNestShapes = Shapes(
-    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
-    small = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-    medium = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
-    large = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
-    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(30.dp),
+    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(6.dp),
+    small = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+    medium = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+    large = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
 )
 
 @Composable

@@ -3,6 +3,7 @@ package com.rietalgharib.ordernest.ui
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -18,15 +19,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.rietalgharib.ordernest.R
-import com.rietalgharib.ordernest.ui.theme.Lavender100
-import com.rietalgharib.ordernest.ui.theme.Lavender300
-import com.rietalgharib.ordernest.ui.theme.Purple600
 import kotlinx.coroutines.launch
 
 private data class OnboardingPage(
@@ -61,7 +58,7 @@ fun OnboardingScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(stringResource(R.string.brand_name), style = MaterialTheme.typography.titleMedium, color = Purple600)
+            Text(stringResource(R.string.brand_name), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 LanguageChip("EN", language == "en") { onLanguageChange("en") }
                 LanguageChip("ع", language == "ar") { onLanguageChange("ar") }
@@ -81,15 +78,17 @@ fun OnboardingScreen(
                 Modifier.fillMaxWidth().graphicsLayer { scaleX = scale; scaleY = scale; this.alpha = alpha },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Box(
-                    Modifier
-                        .size(210.dp)
-                        .clip(RoundedCornerShape(54.dp))
-                        .background(Brush.linearGradient(listOf(Lavender100, Lavender300))),
-                    contentAlignment = Alignment.Center,
+                Surface(
+                    modifier = Modifier.size(210.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    shadowElevation = 1.dp,
                 ) {
-                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface, shadowElevation = 8.dp) {
-                        Icon(page.icon, null, Modifier.padding(30.dp).size(58.dp), tint = Purple600)
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+                            Icon(page.icon, null, Modifier.padding(22.dp).size(38.dp), tint = MaterialTheme.colorScheme.primary)
+                        }
                     }
                 }
                 Spacer(Modifier.height(44.dp))
@@ -113,7 +112,7 @@ fun OnboardingScreen(
                 val width by animateFloatAsState(if (pagerState.currentPage == index) 26f else 8f, label = "indicator")
                 Box(
                     Modifier.padding(horizontal = 4.dp).height(8.dp).width(width.dp).clip(CircleShape)
-                        .background(if (pagerState.currentPage == index) Purple600 else Lavender300),
+                        .background(if (pagerState.currentPage == index) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline),
                 )
             }
         }
@@ -124,7 +123,7 @@ fun OnboardingScreen(
                 else scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
             },
             modifier = Modifier.fillMaxWidth().height(56.dp),
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(10.dp),
         ) {
             Text(stringResource(if (pagerState.currentPage == pages.lastIndex) R.string.get_started else R.string.next))
             Spacer(Modifier.width(8.dp))
@@ -143,7 +142,7 @@ private fun LanguageChip(label: String, selected: Boolean, onClick: () -> Unit) 
         selected = selected,
         onClick = onClick,
         label = { Text(label) },
-        shape = CircleShape,
+        shape = RoundedCornerShape(8.dp),
         colors = FilterChipDefaults.filterChipColors(
             selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
             selectedLabelColor = MaterialTheme.colorScheme.primary,
