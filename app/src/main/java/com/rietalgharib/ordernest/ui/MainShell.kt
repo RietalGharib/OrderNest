@@ -229,13 +229,14 @@ private fun DashboardScreen(email: String, orders: List<Order>, customers: List<
         }
         if (orders.isEmpty()) item { EmptyState(Icons.AutoMirrored.Filled.List, R.string.recent_activity, R.string.add_first_activity) }
         else items(orders.take(4), key = { it.id }) {
-            Box(
+            ActivityRow(
+                it,
                 Modifier.animateItem(
                     fadeInSpec = tween(420),
                     placementSpec = spring(stiffness = Spring.StiffnessMediumLow),
                     fadeOutSpec = tween(180),
                 ),
-            ) { ActivityRow(it) }
+            )
         }
         item { Spacer(Modifier.height(18.dp)) }
     }
@@ -295,12 +296,12 @@ private fun RevenueCard(revenue: Long, completedOrders: Int) {
 }
 
 @Composable
-private fun ActivityRow(order: Order) {
+private fun ActivityRow(order: Order, modifier: Modifier = Modifier) {
     Surface(
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth(),
     ) {
         Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(42.dp).clip(CircleShape).background(statusColors(order.status).second), contentAlignment = Alignment.Center) {
@@ -328,13 +329,15 @@ private fun OrdersScreen(orders: List<Order>, onAdvance: (Order) -> Unit) {
         else LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 104.dp)) {
             item { Text(stringResource(R.string.order_count, filtered.size), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             items(filtered, key = { it.id }) { order ->
-                Box(
+                OrderCard(
+                    order,
+                    onAdvance,
                     Modifier.animateItem(
                         fadeInSpec = tween(420),
                         placementSpec = spring(stiffness = Spring.StiffnessMediumLow),
                         fadeOutSpec = tween(180),
                     ),
-                ) { OrderCard(order, onAdvance) }
+                )
             }
         }
     }
@@ -351,13 +354,14 @@ private fun CustomersScreen(customers: List<Customer>, onCustomer: (Customer) ->
         else LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 104.dp)) {
             item { Text(stringResource(R.string.customer_count, filtered.size), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             items(filtered, key = { it.id }) { customer ->
-                Box(
+                CustomerCard(
+                    customer,
                     Modifier.animateItem(
                         fadeInSpec = tween(420),
                         placementSpec = spring(stiffness = Spring.StiffnessMediumLow),
                         fadeOutSpec = tween(180),
                     ),
-                ) { CustomerCard(customer) { onCustomer(customer) } }
+                ) { onCustomer(customer) }
             }
         }
     }
@@ -382,9 +386,9 @@ private fun SearchField(value: String, onValueChange: (String) -> Unit, @StringR
 }
 
 @Composable
-private fun CustomerCard(customer: Customer, onClick: () -> Unit) {
+private fun CustomerCard(customer: Customer, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Surface(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        modifier = modifier.fillMaxWidth().clickable(onClick = onClick),
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -406,12 +410,12 @@ private fun CustomerCard(customer: Customer, onClick: () -> Unit) {
 }
 
 @Composable
-private fun OrderCard(order: Order, onAdvance: (Order) -> Unit) {
+private fun OrderCard(order: Order, onAdvance: (Order) -> Unit, modifier: Modifier = Modifier) {
     val colors = statusColors(order.status)
     val animatedAccent by animateColorAsState(colors.first, tween(360), label = "statusAccent")
     val animatedContainer by animateColorAsState(colors.second, tween(360), label = "statusContainer")
     Surface(
-        modifier = Modifier.fillMaxWidth().clickable { onAdvance(order) },
+        modifier = modifier.fillMaxWidth().clickable { onAdvance(order) },
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
