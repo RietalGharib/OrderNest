@@ -12,11 +12,15 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -32,8 +36,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -75,6 +82,8 @@ fun MainShell(
     var showOrderDialog by remember { mutableStateOf(false) }
     var showAccount by remember { mutableStateOf(false) }
     var selectedCustomer by remember { mutableStateOf<Customer?>(null) }
+    val customerAddedMessage = stringResource(R.string.customer_added)
+    val orderAddedMessage = stringResource(R.string.order_added)
 
     LaunchedEffect(state.message) {
         state.message?.let { snackbar.showSnackbar(it); model.clearMessage() }
@@ -128,7 +137,7 @@ fun MainShell(
     if (showCustomerDialog) CustomerDialog(
         onDismiss = { showCustomerDialog = false },
         onSave = { name, customerEmail, phone ->
-            model.addCustomer(name, customerEmail, phone)
+            model.addCustomer(name, customerEmail, phone, customerAddedMessage)
             showCustomerDialog = false
         },
     )
@@ -136,7 +145,7 @@ fun MainShell(
         customers = state.customers,
         onDismiss = { showOrderDialog = false },
         onSave = { title, customer, amount, notes ->
-            model.addOrder(title, customer, amount, notes)
+            model.addOrder(title, customer, amount, notes, orderAddedMessage)
             showOrderDialog = false
         },
     )
@@ -185,10 +194,12 @@ private fun PremiumNavigationBar(destinations: List<Destination>, selected: Int,
     ) {
         NavigationBar(containerColor = Color.Transparent, tonalElevation = 0.dp) {
             destinations.forEachIndexed { index, destination ->
+                val iconScale by animateFloatAsState(if (selected == index) 1f else 0.92f, tween(180), label = "navIconScale")
                 NavigationBarItem(
+                    modifier = Modifier.weight(1f),
                     selected = selected == index,
                     onClick = { onSelect(index) },
-                    icon = { Icon(destination.icon, null, Modifier.size(22.dp)) },
+                    icon = { Icon(destination.icon, null, Modifier.size(22.dp).scale(iconScale)) },
                     label = { Text(stringResource(destination.label), style = MaterialTheme.typography.labelMedium) },
                     colors = NavigationBarItemDefaults.colors(
                         selectedIconColor = MaterialTheme.colorScheme.primary,
@@ -206,6 +217,8 @@ private fun PremiumNavigationBar(destinations: List<Destination>, selected: Int,
 @Composable
 private fun DashboardScreen(email: String, orders: List<Order>, customers: List<Customer>, navigate: (Int) -> Unit) {
     val openOrders = orders.count { it.status != OrderStatus.Completed.name }
+    val pendingOrders = orders.count { it.status == OrderStatus.Pending.name }
+    val inProgressOrders = orders.count { it.status == OrderStatus.InProgress.name }
     val completedOrders = orders.count { it.status == OrderStatus.Completed.name }
     val revenue = orders.filter { it.status == OrderStatus.Completed.name }.sumOf { it.amountCents }
     LazyColumn(
@@ -218,8 +231,8 @@ private fun DashboardScreen(email: String, orders: List<Order>, customers: List<
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                MetricCard(R.string.open_orders, openOrders.toString(), Icons.AutoMirrored.Filled.List, Purple600, Lavender100, Modifier.weight(1f)) { navigate(1) }
-                MetricCard(R.string.customers, customers.size.toString(), Icons.Default.Person, Emerald, EmeraldSoft, Modifier.weight(1f)) { navigate(2) }
+                MetricCard(R.string.open_orders, openOrders.toString(), stringResource(R.string.order_breakdown, pendingOrders, inProgressOrders), Icons.AutoMirrored.Filled.List, Purple600, Lavender100, Modifier.weight(1f)) { navigate(1) }
+                MetricCard(R.string.customers, customers.size.toString(), null, Icons.Default.Person, Emerald, EmeraldSoft, Modifier.weight(1f)) { navigate(2) }
             }
         }
         item {
@@ -267,24 +280,31 @@ private fun WelcomeCard(userName: String) {
 private fun MetricCard(
     @StringRes label: Int,
     value: String,
+    supporting: String?,
     icon: ImageVector,
     accent: Color,
     softColor: Color,
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.975f else 1f, tween(120), label = "metricPress")
     Surface(
-        modifier = modifier.height(164.dp).clickable(onClick = onClick),
+        modifier = modifier.height(164.dp).scale(scale).clickable(interaction, LocalIndication.current, onClick = onClick),
         shape = RoundedCornerShape(10.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shadowElevation = 1.dp,
+        shadowElevation = 2.dp,
     ) {
         Column(Modifier.padding(16.dp), Arrangement.SpaceBetween) {
             IconContainer(icon, accent, softColor, 36.dp)
             Column {
                 Text(value, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface)
                 Text(stringResource(label), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (!supporting.isNullOrBlank()) {
+                    Text(supporting, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
                 Spacer(Modifier.height(4.dp))
                 ViewAllAction(onClick)
             }
@@ -349,7 +369,7 @@ private fun RevenueCard(revenue: Long, completedOrders: Int) {
         color = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shadowElevation = 1.dp,
+        shadowElevation = 3.dp,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(Modifier.padding(22.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
@@ -359,6 +379,7 @@ private fun RevenueCard(revenue: Long, completedOrders: Int) {
                 Text(money(revenue), style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.height(5.dp))
                 Text(stringResource(R.string.order_count, completedOrders), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.revenue_caption), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
             }
             IconContainer(Icons.Default.Star, Emerald, EmeraldSoft, 54.dp)
         }
@@ -389,6 +410,7 @@ private fun ActivityRow(order: Order, modifier: Modifier = Modifier) {
 @Composable
 private fun OrdersScreen(orders: List<Order>, onAdvance: (Order) -> Unit) {
     var query by remember { mutableStateOf("") }
+    val haptics = LocalHapticFeedback.current
     val filtered = orders.filter { it.title.contains(query, true) || it.customerName.contains(query, true) }
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         SearchField(query, { query = it }, R.string.search_orders)
@@ -399,7 +421,10 @@ private fun OrdersScreen(orders: List<Order>, onAdvance: (Order) -> Unit) {
             items(filtered, key = { it.id }) { order ->
                 OrderCard(
                     order,
-                    onAdvance,
+                    { selectedOrder ->
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onAdvance(selectedOrder)
+                    },
                     Modifier.animateItem(
                         fadeInSpec = tween(420),
                         placementSpec = spring(stiffness = Spring.StiffnessMediumLow),
@@ -455,12 +480,15 @@ private fun SearchField(value: String, onValueChange: (String) -> Unit, @StringR
 
 @Composable
 private fun CustomerCard(customer: Customer, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.985f else 1f, tween(110), label = "customerPress")
     Surface(
-        modifier = modifier.fillMaxWidth().clickable(onClick = onClick),
+        modifier = modifier.fillMaxWidth().scale(scale).clickable(interaction, LocalIndication.current, onClick = onClick),
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shadowElevation = 1.dp,
+        shadowElevation = 0.dp,
     ) {
         Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(44.dp).clip(RoundedCornerShape(11.dp)).background(avatarColor(customer.name)), contentAlignment = Alignment.Center) {
@@ -484,18 +512,25 @@ private fun OrderCard(order: Order, onAdvance: (Order) -> Unit, modifier: Modifi
     val colors = statusColors(order.status)
     val animatedAccent by animateColorAsState(colors.first, tween(360), label = "statusAccent")
     val animatedContainer by animateColorAsState(colors.second, tween(360), label = "statusContainer")
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.985f else 1f, tween(110), label = "orderPress")
     Surface(
-        modifier = modifier.fillMaxWidth().clickable { onAdvance(order) },
+        modifier = modifier.fillMaxWidth().scale(scale).clickable(interaction, LocalIndication.current) { onAdvance(order) },
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shadowElevation = 1.dp,
+        shadowElevation = 0.dp,
     ) {
         Column(Modifier.padding(16.dp)) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Top) {
                 Column(Modifier.weight(1f)) {
                     Text(order.title, style = MaterialTheme.typography.titleMedium)
                     Text(order.customerName, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (order.notes.isNotBlank()) {
+                        Spacer(Modifier.height(3.dp))
+                        Text(order.notes, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
                 Text(money(order.amountCents), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
             }
@@ -518,7 +553,10 @@ private fun OrderCard(order: Order, onAdvance: (Order) -> Unit, modifier: Modifi
                         )
                     }
                 }
-                Text(stringResource(R.string.tap_advance), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(dateLabel(order.createdAt), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.tap_advance), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                }
             }
         }
     }

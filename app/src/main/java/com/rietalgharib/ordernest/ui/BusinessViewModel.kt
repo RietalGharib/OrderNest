@@ -40,12 +40,12 @@ class BusinessViewModel(private val repository: BusinessRepository) : ViewModel(
         }
     }
 
-    fun addCustomer(name: String, email: String, phone: String) = launchWrite {
+    fun addCustomer(name: String, email: String, phone: String, successMessage: String) = launchWrite(successMessage) {
         require(name.isNotBlank()) { "Customer name is required." }
         repository.addCustomer(name, email, phone)
     }
 
-    fun addOrder(title: String, customer: Customer?, amount: String, notes: String) = launchWrite {
+    fun addOrder(title: String, customer: Customer?, amount: String, notes: String, successMessage: String) = launchWrite(successMessage) {
         require(title.isNotBlank()) { "Order title is required." }
         requireNotNull(customer) { "Choose a customer first." }
         val cents = (amount.toDoubleOrNull()?.times(100))?.roundToLong()
@@ -65,8 +65,10 @@ class BusinessViewModel(private val repository: BusinessRepository) : ViewModel(
 
     fun clearMessage() = _state.update { it.copy(message = null) }
 
-    private fun launchWrite(action: suspend () -> Unit) = viewModelScope.launch {
-        runCatching { action() }.onFailure(::showError)
+    private fun launchWrite(successMessage: String? = null, action: suspend () -> Unit) = viewModelScope.launch {
+        runCatching { action() }
+            .onSuccess { successMessage?.let { message -> _state.update { it.copy(message = message) } } }
+            .onFailure(::showError)
     }
 
     private fun showError(error: Throwable) {

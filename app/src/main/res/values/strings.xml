@@ -39,6 +39,9 @@
     <string name="recent_activity">Recent activity</string>
     <string name="view_all">View all</string>
     <string name="active">Active</string>
+    <string name="order_breakdown">%1$d pending · %2$d in progress</string>
+    <string name="customer_added">Customer added successfully</string>
+    <string name="order_added">Order added successfully</string>
     <string name="add_first_activity">Add your first customer, then create an order to see activity here.</string>
     <string name="search_orders">Search orders</string>
     <string name="search_customers">Search customers</string>

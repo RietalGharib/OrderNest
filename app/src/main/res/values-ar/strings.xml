@@ -39,6 +39,9 @@
     <string name="recent_activity">النشاط الأخير</string>
     <string name="view_all">عرض الكل</string>
     <string name="active">نشط</string>
+    <string name="order_breakdown">%1$d قيد الانتظار · %2$d قيد التنفيذ</string>
+    <string name="customer_added">تمت إضافة العميل بنجاح</string>
+    <string name="order_added">تمت إضافة الطلب بنجاح</string>
     <string name="add_first_activity">أضف أول عميل ثم أنشئ طلباً ليظهر النشاط هنا.</string>
     <string name="search_orders">البحث في الطلبات</string>
     <string name="search_customers">البحث في العملاء</string>
