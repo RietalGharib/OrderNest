@@ -30,14 +30,11 @@
     <string name="forgot_password">Forgot password?</string>
     <string name="new_to_ordernest">New to OrderNest?</string>
     <string name="already_have_account">Already have an account?</string>
-    <string name="please_wait">Please wait…</string>
     <string name="dashboard">Dashboard</string>
     <string name="orders">Orders</string>
     <string name="customers">Customers</string>
-    <string name="overview">Overview</string>
     <string name="good_to_see_you">Good to see you</string>
     <string name="open_orders">Open orders</string>
-    <string name="completed">Completed</string>
     <string name="completed_revenue">Completed revenue</string>
     <string name="revenue_caption">From completed orders</string>
     <string name="recent_activity">Recent activity</string>
@@ -64,8 +61,6 @@
     <string name="choose_customer">Choose customer</string>
     <string name="amount">Amount</string>
     <string name="notes">Notes</string>
-    <string name="pending">Pending</string>
-    <string name="in_progress">In progress</string>
     <string name="tap_advance">Tap to advance status</string>
     <string name="sign_out">Sign out</string>
     <string name="account">Account</string>

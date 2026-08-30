@@ -30,14 +30,11 @@
     <string name="forgot_password">نسيت كلمة المرور؟</string>
     <string name="new_to_ordernest">جديد في OrderNest؟</string>
     <string name="already_have_account">لديك حساب بالفعل؟</string>
-    <string name="please_wait">يرجى الانتظار…</string>
     <string name="dashboard">الرئيسية</string>
     <string name="orders">الطلبات</string>
     <string name="customers">العملاء</string>
-    <string name="overview">نظرة عامة</string>
     <string name="good_to_see_you">سعداء بعودتك</string>
     <string name="open_orders">طلبات مفتوحة</string>
-    <string name="completed">مكتملة</string>
     <string name="completed_revenue">الإيرادات المكتملة</string>
     <string name="revenue_caption">من الطلبات المكتملة</string>
     <string name="recent_activity">النشاط الأخير</string>
@@ -64,8 +61,6 @@
     <string name="choose_customer">اختر عميلاً</string>
     <string name="amount">المبلغ</string>
     <string name="notes">ملاحظات</string>
-    <string name="pending">قيد الانتظار</string>
-    <string name="in_progress">قيد التنفيذ</string>
     <string name="tap_advance">اضغط لتحديث الحالة</string>
     <string name="sign_out">تسجيل الخروج</string>
     <string name="account">الحساب</string>
