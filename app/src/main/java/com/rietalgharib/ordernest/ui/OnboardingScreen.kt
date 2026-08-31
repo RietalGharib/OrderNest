@@ -95,6 +95,7 @@ fun OnboardingScreen(
                 Text(
                     stringResource(page.title),
                     style = MaterialTheme.typography.headlineLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
                 Spacer(Modifier.height(14.dp))

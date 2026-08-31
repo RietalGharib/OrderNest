@@ -13,6 +13,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -43,7 +44,18 @@ fun AuthFlow(
     }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.imePadding().padding(horizontal = 16.dp, vertical = 12.dp),
+            ) { data ->
+                Snackbar(
+                    snackbarData = data,
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        },
     ) { padding ->
         NavHost(navController, LoginRoute, Modifier.padding(padding)) {
             composable(LoginRoute) {
@@ -98,11 +110,12 @@ private fun AuthScreen(
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
+    val keyboardController = LocalSoftwareKeyboardController.current
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                .windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 24.dp, vertical = 20.dp),
+                .imePadding().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 24.dp, vertical = 20.dp),
         ) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Text(stringResource(R.string.brand_name), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
@@ -113,7 +126,7 @@ private fun AuthScreen(
                 ) { Text(if (language == "ar") "EN" else "العربية") }
             }
             Spacer(Modifier.height(72.dp))
-            Text(stringResource(title), style = MaterialTheme.typography.displaySmall)
+            Text(stringResource(title), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onBackground)
             Spacer(Modifier.height(10.dp))
             Text(stringResource(subtitle), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(36.dp))
@@ -132,7 +145,10 @@ private fun AuthScreen(
                         PremiumTextField(confirmation, { confirmation = it }, R.string.confirm_password, KeyboardType.Password, true)
                     }
                     Button(
-                        onClick = { onSubmit(email, password, confirmation) },
+                        onClick = {
+                            keyboardController?.hide()
+                            onSubmit(email, password, confirmation)
+                        },
                         enabled = !isSubmitting,
                         modifier = Modifier.fillMaxWidth().height(54.dp),
                         shape = RoundedCornerShape(10.dp),
@@ -141,7 +157,14 @@ private fun AuthScreen(
                         else Text(stringResource(actionLabel))
                     }
                     if (onPasswordReset != null) {
-                        TextButton(onClick = { onPasswordReset(email) }, enabled = !isSubmitting, modifier = Modifier.align(Alignment.End)) {
+                        TextButton(
+                            onClick = {
+                                keyboardController?.hide()
+                                onPasswordReset(email)
+                            },
+                            enabled = !isSubmitting,
+                            modifier = Modifier.align(Alignment.End),
+                        ) {
                             Text(stringResource(R.string.forgot_password))
                         }
                     }
@@ -172,6 +195,15 @@ private fun PremiumTextField(
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         singleLine = true,
         shape = RoundedCornerShape(10.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedTextColor = MaterialTheme.colorScheme.onSurface,
+            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+            focusedLabelColor = MaterialTheme.colorScheme.primary,
+            unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            cursorColor = MaterialTheme.colorScheme.primary,
+            focusedBorderColor = MaterialTheme.colorScheme.primary,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+        ),
         modifier = Modifier.fillMaxWidth(),
     )
 }

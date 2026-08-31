@@ -28,6 +28,7 @@
     <string name="sign_in">Sign in</string>
     <string name="create_account">Create account</string>
     <string name="forgot_password">Forgot password?</string>
+    <string name="password_reset_sent">Password reset email sent. Check your inbox and spam folder.</string>
     <string name="new_to_ordernest">New to OrderNest?</string>
     <string name="already_have_account">Already have an account?</string>
     <string name="dashboard">Dashboard</string>

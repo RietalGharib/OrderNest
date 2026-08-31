@@ -2,9 +2,11 @@
 <resources>
     <style name="Theme.OrderNest" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="android:windowBackground">#F7F6F2</item>
+        <item name="android:textColor">#202023</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:statusBarColor">#F7F5EF</item>
         <item name="android:navigationBarColor">#F7F5EF</item>
     </style>
 </resources>
-

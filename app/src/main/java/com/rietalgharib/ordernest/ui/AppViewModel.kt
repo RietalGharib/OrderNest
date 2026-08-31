@@ -46,7 +46,7 @@ class AppViewModel(
         submit { authRepository.signIn(email, password) }
     }
 
-    fun sendPasswordReset(email: String) {
+    fun sendPasswordReset(email: String, successMessage: String) {
         val validationMessage = AuthValidator.emailError(email)
         if (validationMessage != null) {
             _uiState.update { it.copy(message = validationMessage) }
@@ -58,7 +58,7 @@ class AppViewModel(
             _uiState.update {
                 it.copy(
                     isSubmitting = false,
-                    message = error ?: "Password reset email sent.",
+                    message = error ?: successMessage,
                 )
             }
         }

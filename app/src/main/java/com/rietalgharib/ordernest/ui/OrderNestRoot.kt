@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rietalgharib.ordernest.LocalePreferences
+import com.rietalgharib.ordernest.R
 import com.rietalgharib.ordernest.ThemeMode
 
 @Composable
@@ -42,7 +43,9 @@ fun OrderNestRoot(
             onMessageShown = appViewModel::clearMessage,
             onSignIn = appViewModel::signIn,
             onSignUp = appViewModel::signUp,
-            onPasswordReset = appViewModel::sendPasswordReset,
+            onPasswordReset = { email ->
+                appViewModel.sendPasswordReset(email, context.getString(R.string.password_reset_sent))
+            },
             language = LocalePreferences.language(context),
             onLanguageChange = onLanguageChange,
         )

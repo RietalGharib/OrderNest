@@ -28,6 +28,7 @@
     <string name="sign_in">تسجيل الدخول</string>
     <string name="create_account">إنشاء حساب</string>
     <string name="forgot_password">نسيت كلمة المرور؟</string>
+    <string name="password_reset_sent">تم إرسال رسالة إعادة تعيين كلمة المرور. تحقق من البريد الوارد ومجلد الرسائل غير المرغوب فيها.</string>
     <string name="new_to_ordernest">جديد في OrderNest؟</string>
     <string name="already_have_account">لديك حساب بالفعل؟</string>
     <string name="dashboard">الرئيسية</string>
