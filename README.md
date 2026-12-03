@@ -1,45 +1,33 @@
 # OrderNest
 
-OrderNest is a bilingual Android CRM for managing customers, orders, order status, and completed revenue from a focused business dashboard.
+> 🚧 **Work in Progress:** Core Android CRM, Firestore security rules, and webhook/automation foundations are implemented; Meta channel workflows and public tracking polish are actively under development.
+
+OrderNest is a bilingual (English / Arabic RTL) Android CRM and order-tracking platform built with **Kotlin**, **Jetpack Compose**, and **Firebase (Firestore, Auth, Cloud Functions)**, paired with a TypeScript backend for multi-channel messaging automation.
 
 ## Highlights
 
-- Firebase Authentication and Cloud Firestore
-- Customer and order management
-- Pending, in-progress, and completed order states
-- English and Arabic interfaces with RTL support
-- Light, dark, and system appearance modes
-- Animated list updates, status transitions, and interaction feedback
-- Premium Compose Material 3 design system
+- **Android CRM (Kotlin & Jetpack Compose):** Customer and order management, payment ledger tracking, order templates, and a Material 3 dashboard with English/Arabic RTL support and light/dark/system themes.
+- **Multi-Channel Backend (`functions/`):** TypeScript Cloud Functions supporting conversational order intake and routing across WhatsApp, Messenger, and Instagram.
+- **Public Order Tracking (`public/tracking/`):** Shareable token-based order status view backed by non-enumerable Firestore rules.
+- **Security & Testing:**
+  - Strict `firestore.rules` with per-user ownership, field-level allowlists, type/size bounds, and server-only write locks on automation/payment collections.
+  - HMAC-SHA256 Meta webhook signature verification using `crypto.timingSafeEqual` and payload size limits (`functions/src/meta/security.ts`).
+  - `15+` Android unit tests plus TypeScript domain, rules-emulator, and security-contract tests.
 
 ## Technology
 
-- Kotlin
-- Jetpack Compose and Material 3
-- Firebase Authentication, Firestore, and Analytics
-- Gradle
+- **Mobile:** Kotlin, Jetpack Compose, Material 3, Gradle
+- **Backend & Web:** TypeScript, Firebase Cloud Functions, Cloud Firestore, Firebase Authentication, HTML/CSS/JS
+- **Integrations:** Meta Graph API (WhatsApp, Messenger, Instagram webhooks)
 
-## Local setup
+## Local Setup
 
-1. Open the project in Android Studio.
-2. Use JDK 17.
-3. Add an Android app in your Firebase project with package name `com.rietalgharib.ordernest`.
-4. Place the Firebase configuration at `app/google-services.json`.
-5. Enable Email/Password authentication and deploy the included `firestore.rules`.
-6. Run the `app` configuration on an Android 8.0 or newer device.
+1. Open the project in Android Studio with **JDK 17**.
+2. Register an Android app in your Firebase project with package name `com.rietalgharib.ordernest`.
+3. Place your Firebase configuration at `app/google-services.json`.
+4. Enable Email/Password authentication and deploy `firestore.rules`.
+5. Run the `app` configuration on Android 8.0+ (or build a debug APK via `.\gradlew.bat assembleDebug`).
 
-To build a debug APK from the command line:
+## Distribution & Privacy
 
-```powershell
-.\gradlew.bat assembleDebug
-```
-
-The APK will be generated at `app/build/outputs/apk/debug/app-debug.apk`.
-
-## Distribution
-
-GitHub test releases may contain a debug APK intended for private testing. A production Play Store release should use a securely signed Android App Bundle and must not reuse debug signing credentials.
-
-## Privacy
-
-The repository does not contain user records or Firebase Authentication passwords. Business data remains in the configured Firebase project.
+GitHub test releases may contain a debug APK for private testing; production Play Store builds should use a securely signed Android App Bundle. This repository does not contain user records, authentication credentials, or local Firebase configuration files.

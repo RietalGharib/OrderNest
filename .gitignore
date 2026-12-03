@@ -31,3 +31,5 @@ firebase-debug.log
 
 # Backup / scratch folders
 OrderNest-ChatGPT-Source*/
+
+app/google-services.json
