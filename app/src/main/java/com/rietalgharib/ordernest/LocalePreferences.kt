@@ -10,7 +10,10 @@ object LocalePreferences {
     private const val PreferencesName = "ordernest_preferences"
     private const val LanguageKey = "language"
     private const val OnboardingKey = "onboarding_complete"
+    private const val GuidedTourKey = "guided_tour_complete"
     private const val ThemeKey = "theme_mode"
+    private const val FirstRunSplashKey = "first_run_splash_complete"
+    private const val OrderMoreDetailsExpandedKey = "order_more_details_expanded"
 
     fun themeMode(context: Context): ThemeMode = runCatching {
         ThemeMode.valueOf(
@@ -40,6 +43,33 @@ object LocalePreferences {
     fun completeOnboarding(context: Context) {
         context.getSharedPreferences(PreferencesName, Context.MODE_PRIVATE)
             .edit().putBoolean(OnboardingKey, true).apply()
+    }
+
+    fun isFirstRunSplashComplete(context: Context): Boolean = context
+        .getSharedPreferences(PreferencesName, Context.MODE_PRIVATE)
+        .getBoolean(FirstRunSplashKey, false)
+
+    fun completeFirstRunSplash(context: Context) {
+        context.getSharedPreferences(PreferencesName, Context.MODE_PRIVATE)
+            .edit().putBoolean(FirstRunSplashKey, true).apply()
+    }
+
+    fun orderMoreDetailsExpanded(context: Context): Boolean = context
+        .getSharedPreferences(PreferencesName, Context.MODE_PRIVATE)
+        .getBoolean(OrderMoreDetailsExpandedKey, false)
+
+    fun setOrderMoreDetailsExpanded(context: Context, expanded: Boolean) {
+        context.getSharedPreferences(PreferencesName, Context.MODE_PRIVATE)
+            .edit().putBoolean(OrderMoreDetailsExpandedKey, expanded).apply()
+    }
+
+    fun isGuidedTourComplete(context: Context): Boolean = context
+        .getSharedPreferences(PreferencesName, Context.MODE_PRIVATE)
+        .getBoolean(GuidedTourKey, false)
+
+    fun completeGuidedTour(context: Context) {
+        context.getSharedPreferences(PreferencesName, Context.MODE_PRIVATE)
+            .edit().putBoolean(GuidedTourKey, true).apply()
     }
 
     fun localizedContext(context: Context): Context {

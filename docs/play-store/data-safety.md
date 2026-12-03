@@ -26,3 +26,6 @@ No data is sold. Firebase processing should be disclosed consistently with Googl
 ## Permissions
 
 The application currently declares no sensitive runtime permissions.
+# Meta business messaging additions
+
+Before enabling social connectors in production, disclose collection and processing of customer message content, platform-scoped identifiers, delivery diagnostics, and limited media metadata. Document that data supports order automation, fraud/security, troubleshooting, and merchant human review; that Meta is a third-party processor; and that credentials are held only in server-side secret storage. Re-evaluate the Play Data safety form after the actual production providers, retention period, deletion flow, and account-linking implementation are finalized.

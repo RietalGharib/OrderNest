@@ -6,6 +6,24 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == userId;
     }
 
+    function ownsTrackingAfter(token) {
+      return request.auth != null
+        && existsAfter(/databases/$(database)/documents/trackingOwners/$(token))
+        && getAfter(/databases/$(database)/documents/trackingOwners/$(token)).data.ownerId == request.auth.uid;
+    }
+
+    function validPublicTracking() {
+      return request.resource.data.keys().hasOnly(['businessName', 'orderTitle', 'status', 'dueAt', 'updatedAt'])
+        && request.resource.data.businessName is string
+        && request.resource.data.businessName.size() <= 120
+        && request.resource.data.orderTitle is string
+        && request.resource.data.orderTitle.size() > 0
+        && request.resource.data.orderTitle.size() <= 160
+        && request.resource.data.status in ['Pending', 'Confirmed', 'InProgress', 'Ready', 'Completed', 'Cancelled']
+        && request.resource.data.dueAt is int
+        && request.resource.data.updatedAt is int
+    }
+
     match /users/{userId}/customers/{customerId} {
       allow read: if owns(userId);
       allow create: if owns(userId)
@@ -18,14 +36,22 @@ service cloud.firestore {
         && request.resource.data.phone is string
         && request.resource.data.phone.size() <= 40
         && request.resource.data.createdAt is int;
-      allow update: if false;
+      allow update: if owns(userId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'email', 'phone'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 120
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 254
+        && request.resource.data.phone is string
+        && request.resource.data.phone.size() <= 40;
       allow delete: if owns(userId);
     }
 
     match /users/{userId}/orders/{orderId} {
       allow read: if owns(userId);
       allow create: if owns(userId)
-        && request.resource.data.keys().hasOnly(['id', 'title', 'customerId', 'customerName', 'amountCents', 'notes', 'status', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['id', 'title', 'customerId', 'customerName', 'amountCents', 'notes', 'trackingUrl', 'trackingToken', 'status', 'paymentStatus', 'paidCents', 'paymentLedgerInitialized', 'dueAt', 'createdAt', 'updatedAt', 'creationSource'])
         && request.resource.data.title is string
         && request.resource.data.title.size() > 0
         && request.resource.data.title.size() <= 160
@@ -35,12 +61,179 @@ service cloud.firestore {
         && request.resource.data.amountCents >= 0
         && request.resource.data.notes is string
         && request.resource.data.notes.size() <= 2000
+        && request.resource.data.trackingUrl is string
+        && request.resource.data.trackingUrl.size() <= 2048
+        && request.resource.data.trackingToken is string
+        && request.resource.data.trackingToken.size() <= 64
         && request.resource.data.status == 'Pending'
-        && request.resource.data.createdAt is int;
+        && request.resource.data.paymentStatus in ['Unpaid', 'PartiallyPaid', 'Paid']
+        && request.resource.data.paidCents is int
+        && request.resource.data.paidCents >= 0
+        && request.resource.data.paymentLedgerInitialized is bool
+        && request.resource.data.dueAt is int
+        && request.resource.data.createdAt is int
+        && request.resource.data.updatedAt is int
+        && request.resource.data.creationSource in ['Manual', 'MessageImport'];
       allow update: if owns(userId)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
-        && request.resource.data.status in ['Pending', 'InProgress', 'Completed'];
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'customerId', 'customerName', 'amountCents', 'notes', 'trackingUrl', 'trackingToken', 'status', 'paymentStatus', 'paidCents', 'paymentLedgerInitialized', 'dueAt', 'updatedAt'])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 160
+        && request.resource.data.customerId is string
+        && request.resource.data.customerName is string
+        && request.resource.data.amountCents is int
+        && request.resource.data.amountCents >= 0
+        && request.resource.data.notes is string
+        && request.resource.data.notes.size() <= 2000
+        && (!('trackingUrl' in request.resource.data) || (request.resource.data.trackingUrl is string && request.resource.data.trackingUrl.size() <= 2048))
+        && (!('trackingToken' in request.resource.data) || (request.resource.data.trackingToken is string && request.resource.data.trackingToken.size() <= 64))
+        && request.resource.data.status in ['Pending', 'Confirmed', 'InProgress', 'Ready', 'Completed', 'Cancelled']
+        && (!('paymentStatus' in request.resource.data) || request.resource.data.paymentStatus in ['Unpaid', 'PartiallyPaid', 'Paid'])
+        && (!('paidCents' in request.resource.data) || (request.resource.data.paidCents is int && request.resource.data.paidCents >= 0))
+        && (!('paymentLedgerInitialized' in request.resource.data) || request.resource.data.paymentLedgerInitialized is bool)
+        && (!('dueAt' in request.resource.data) || request.resource.data.dueAt is int)
+        && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is int);
       allow delete: if owns(userId);
     }
+
+    match /users/{userId}/orders/{orderId}/payments/{paymentId} {
+      allow read: if owns(userId);
+      allow create, update: if owns(userId)
+        && request.resource.data.keys().hasOnly(['amountCents', 'paidAt', 'paymentMethod', 'note'])
+        && request.resource.data.amountCents is int
+        && request.resource.data.amountCents > 0
+        && request.resource.data.paidAt is int
+        && request.resource.data.paymentMethod in ['Cash', 'BankTransfer', 'InstaPay', 'DigitalWallet', 'Other']
+        && request.resource.data.note is string
+        && request.resource.data.note.size() <= 500;
+      allow delete: if owns(userId);
+    }
+
+    match /users/{userId}/settings/{settingsId} {
+      allow read: if owns(userId);
+      allow create, update: if owns(userId)
+        && settingsId == 'business'
+        && request.resource.data.keys().hasOnly(['businessName', 'currencyCode'])
+        && request.resource.data.businessName is string
+        && request.resource.data.businessName.size() <= 120
+        && request.resource.data.currencyCode is string
+        && request.resource.data.currencyCode.size() == 3;
+      allow delete: if false;
+    }
+
+    match /users/{userId}/orderTemplates/{templateId} {
+      allow read: if owns(userId);
+      allow create, update: if owns(userId)
+        && request.resource.data.keys().hasOnly(['title', 'defaultNotes', 'defaultAmountCents', 'defaultDurationDays', 'createdAt'])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 160
+        && request.resource.data.defaultNotes is string
+        && request.resource.data.defaultNotes.size() <= 2000
+        && (!('defaultAmountCents' in request.resource.data) || (request.resource.data.defaultAmountCents is int && request.resource.data.defaultAmountCents >= 0))
+        && (!('defaultDurationDays' in request.resource.data) || (request.resource.data.defaultDurationDays is int && request.resource.data.defaultDurationDays >= 0 && request.resource.data.defaultDurationDays <= 3650))
+        && request.resource.data.createdAt is int;
+      allow delete: if owns(userId);
+    }
+
+    match /users/{userId}/catalogItems/{itemId} {
+      allow read: if owns(userId);
+      allow create, update: if owns(userId)
+        && request.resource.data.keys().hasOnly(['active', 'englishName', 'arabicName', 'englishDescription', 'arabicDescription', 'basePriceCents', 'currencyCode', 'preparationDays', 'minimumQuantity', 'maximumQuantity', 'depositRule', 'alwaysRequiresApproval', 'optionGroups', 'sortOrder', 'createdAt', 'updatedAt'])
+        && request.resource.data.active is bool
+        && request.resource.data.englishName is string && request.resource.data.englishName.size() <= 160
+        && request.resource.data.arabicName is string && request.resource.data.arabicName.size() <= 160
+        && (request.resource.data.englishName.size() > 0 || request.resource.data.arabicName.size() > 0)
+        && request.resource.data.englishDescription is string && request.resource.data.englishDescription.size() <= 3000
+        && request.resource.data.arabicDescription is string && request.resource.data.arabicDescription.size() <= 3000
+        && request.resource.data.basePriceCents is int && request.resource.data.basePriceCents >= 0
+        && request.resource.data.currencyCode is string && request.resource.data.currencyCode.size() == 3
+        && (!('preparationDays' in request.resource.data) || (request.resource.data.preparationDays is int && request.resource.data.preparationDays >= 0 && request.resource.data.preparationDays <= 3650))
+        && request.resource.data.minimumQuantity is int && request.resource.data.minimumQuantity >= 1
+        && (!('maximumQuantity' in request.resource.data) || (request.resource.data.maximumQuantity is int && request.resource.data.maximumQuantity >= request.resource.data.minimumQuantity))
+        && request.resource.data.depositRule is map
+        && request.resource.data.depositRule.keys().hasOnly(['type', 'value'])
+        && request.resource.data.depositRule.type in ['None', 'Fixed', 'Percentage']
+        && request.resource.data.depositRule.value is int && request.resource.data.depositRule.value >= 0
+        && request.resource.data.alwaysRequiresApproval is bool
+        && request.resource.data.optionGroups is list && request.resource.data.optionGroups.size() <= 30
+        && request.resource.data.sortOrder is int
+        && request.resource.data.createdAt is int && request.resource.data.updatedAt is int;
+      allow delete: if owns(userId);
+    }
+
+    match /users/{userId}/conversations/{conversationId} {
+      allow read: if owns(userId);
+      allow write: if false;
+      match /messages/{messageId} { allow read: if owns(userId); allow write: if false; }
+    }
+
+    match /users/{userId}/botSessions/{sessionId} {
+      allow read: if owns(userId);
+      allow write: if false;
+    }
+
+    match /users/{userId}/paymentIntents/{intentId} {
+      allow read: if owns(userId);
+      allow write: if false;
+    }
+
+    match /users/{userId}/inboundEvents/{eventId} {
+      allow read: if owns(userId);
+      allow write: if false;
+    }
+
+    match /users/{userId}/channelIdentities/{identityId} {
+      allow read: if owns(userId);
+      allow write: if false;
+    }
+
+    match /users/{userId}/paymentVerifications/{verificationId} {
+      allow read: if owns(userId);
+      allow write: if false;
+    }
+
+    match /users/{userId}/notifications/{notificationId} {
+      allow read: if owns(userId);
+      allow create, delete: if false;
+      allow update: if owns(userId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+        && request.resource.data.read is bool;
+    }
+
+    match /users/{userId}/imports/{operationId} {
+      allow read: if owns(userId);
+      allow create: if owns(userId)
+        && request.resource.data.keys().hasOnly(['customerId', 'orderId', 'paymentId', 'createdCustomer', 'createdAt'])
+        && request.resource.data.customerId is string
+        && request.resource.data.orderId is string
+        && request.resource.data.paymentId is string
+        && request.resource.data.createdCustomer is bool
+        && request.resource.data.createdAt is int;
+      allow update, delete: if false;
+    }
+
+    match /trackingOwners/{token} {
+      allow get, delete: if request.auth != null && resource.data.ownerId == request.auth.uid;
+      allow list: if false;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['ownerId'])
+        && request.resource.data.ownerId == request.auth.uid;
+      allow update: if false;
+    }
+
+    match /publicTracking/{token} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if ownsTrackingAfter(token) && validPublicTracking();
+      allow delete: if request.auth != null
+        && exists(/databases/$(database)/documents/trackingOwners/$(token))
+        && get(/databases/$(database)/documents/trackingOwners/$(token)).data.ownerId == request.auth.uid;
+    }
+
+    match /channelRouting/{routeId} { allow read, write: if false; }
+    match /providerEvents/{eventId} { allow read, write: if false; }
+    match /providerStatusEvents/{eventId} { allow read, write: if false; }
+    match /providerDeadLetters/{eventId} { allow read, write: if false; }
   }
 }

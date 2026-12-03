@@ -9,3 +9,25 @@ local.properties
 captures/
 .externalNativeBuild/
 .cxx/
+functions/node_modules/
+functions/lib/
+*-debug.log
+
+# Local SDKs, caches & builds
+.android-sdk/
+.android-user/
+.avd/
+.firebase/
+.gradle/
+.kotlin/
+build/
+tmp/
+output/
+local.properties
+firebase-debug.log
+*.apk
+*.zip
+.env*
+
+# Backup / scratch folders
+OrderNest-ChatGPT-Source*/

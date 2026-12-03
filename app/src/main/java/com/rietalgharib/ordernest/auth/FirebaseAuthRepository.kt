@@ -43,5 +43,5 @@ class FirebaseAuthRepository(
 
     private fun Throwable.toFriendlyMessage(): String = localizedMessage
         ?.takeIf { it.isNotBlank() }
-        ?: "We couldn't reach Firebase. Please try again."
+        .orEmpty()
 }

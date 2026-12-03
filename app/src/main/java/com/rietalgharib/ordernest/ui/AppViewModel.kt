@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.rietalgharib.ordernest.auth.AuthRepository
 import com.rietalgharib.ordernest.auth.AuthResult
 import com.rietalgharib.ordernest.auth.AuthUser
+import com.rietalgharib.ordernest.auth.AuthValidationError
 import com.rietalgharib.ordernest.auth.AuthValidator
 import com.rietalgharib.ordernest.auth.FirebaseAuthRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,37 +20,56 @@ data class AppUiState(
     val message: String? = null,
 )
 
+data class AuthValidationMessages(
+    val emailRequired: String,
+    val invalidEmail: String,
+    val passwordRequired: String,
+    val passwordTooShort: String,
+    val confirmationRequired: String,
+    val passwordsMismatch: String,
+    val firebaseUnavailable: String,
+) {
+    fun message(error: AuthValidationError): String = when (error) {
+        AuthValidationError.EmailRequired -> emailRequired
+        AuthValidationError.InvalidEmail -> invalidEmail
+        AuthValidationError.PasswordRequired -> passwordRequired
+        AuthValidationError.PasswordTooShort -> passwordTooShort
+        AuthValidationError.ConfirmationRequired -> confirmationRequired
+        AuthValidationError.PasswordsMismatch -> passwordsMismatch
+    }
+}
+
 class AppViewModel(
     private val authRepository: AuthRepository = FirebaseAuthRepository(),
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(AppUiState(user = authRepository.currentUser))
     val uiState: StateFlow<AppUiState> = _uiState.asStateFlow()
 
-    fun signUp(email: String, password: String, confirmation: String) {
-        val validationMessage = AuthValidator.emailError(email)
+    fun signUp(email: String, password: String, confirmation: String, messages: AuthValidationMessages) {
+        val validationError = AuthValidator.emailError(email)
             ?: AuthValidator.passwordError(password)
             ?: AuthValidator.confirmationError(password, confirmation)
-        if (validationMessage != null) {
-            _uiState.update { it.copy(message = validationMessage) }
+        if (validationError != null) {
+            _uiState.update { it.copy(message = messages.message(validationError)) }
             return
         }
-        submit { authRepository.signUp(email, password) }
+        submit(messages.firebaseUnavailable) { authRepository.signUp(email, password) }
     }
 
-    fun signIn(email: String, password: String) {
-        val validationMessage = AuthValidator.emailError(email)
+    fun signIn(email: String, password: String, messages: AuthValidationMessages) {
+        val validationError = AuthValidator.emailError(email)
             ?: AuthValidator.passwordError(password)
-        if (validationMessage != null) {
-            _uiState.update { it.copy(message = validationMessage) }
+        if (validationError != null) {
+            _uiState.update { it.copy(message = messages.message(validationError)) }
             return
         }
-        submit { authRepository.signIn(email, password) }
+        submit(messages.firebaseUnavailable) { authRepository.signIn(email, password) }
     }
 
-    fun sendPasswordReset(email: String, successMessage: String) {
-        val validationMessage = AuthValidator.emailError(email)
-        if (validationMessage != null) {
-            _uiState.update { it.copy(message = validationMessage) }
+    fun sendPasswordReset(email: String, successMessage: String, messages: AuthValidationMessages) {
+        val validationError = AuthValidator.emailError(email)
+        if (validationError != null) {
+            _uiState.update { it.copy(message = messages.message(validationError)) }
             return
         }
         viewModelScope.launch {
@@ -58,7 +78,7 @@ class AppViewModel(
             _uiState.update {
                 it.copy(
                     isSubmitting = false,
-                    message = error ?: successMessage,
+                    message = error?.ifBlank { messages.firebaseUnavailable } ?: successMessage,
                 )
             }
         }
@@ -73,13 +93,13 @@ class AppViewModel(
         _uiState.update { it.copy(message = null) }
     }
 
-    private fun submit(action: suspend () -> AuthResult) {
+    private fun submit(fallbackMessage: String, action: suspend () -> AuthResult) {
         viewModelScope.launch {
             _uiState.update { it.copy(isSubmitting = true, message = null) }
             when (val result = action()) {
                 is AuthResult.Success -> _uiState.value = AppUiState(user = result.user)
                 is AuthResult.Error -> _uiState.update {
-                    it.copy(isSubmitting = false, message = result.message)
+                    it.copy(isSubmitting = false, message = result.message.ifBlank { fallbackMessage })
                 }
             }
         }

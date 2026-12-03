@@ -2,23 +2,26 @@ package com.rietalgharib.ordernest.auth
 
 private val emailPattern = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
 
+enum class AuthValidationError {
+    EmailRequired, InvalidEmail, PasswordRequired, PasswordTooShort, ConfirmationRequired, PasswordsMismatch,
+}
+
 object AuthValidator {
-    fun emailError(email: String): String? = when {
-        email.isBlank() -> "Enter your email address."
-        !emailPattern.matches(email.trim()) -> "Enter a valid email address."
+    fun emailError(email: String): AuthValidationError? = when {
+        email.isBlank() -> AuthValidationError.EmailRequired
+        !emailPattern.matches(email.trim()) -> AuthValidationError.InvalidEmail
         else -> null
     }
 
-    fun passwordError(password: String): String? = when {
-        password.isBlank() -> "Enter your password."
-        password.length < 8 -> "Use at least 8 characters."
+    fun passwordError(password: String): AuthValidationError? = when {
+        password.isBlank() -> AuthValidationError.PasswordRequired
+        password.length < 8 -> AuthValidationError.PasswordTooShort
         else -> null
     }
 
-    fun confirmationError(password: String, confirmation: String): String? = when {
-        confirmation.isBlank() -> "Confirm your password."
-        confirmation != password -> "Passwords do not match."
+    fun confirmationError(password: String, confirmation: String): AuthValidationError? = when {
+        confirmation.isBlank() -> AuthValidationError.ConfirmationRequired
+        confirmation != password -> AuthValidationError.PasswordsMismatch
         else -> null
     }
 }
-

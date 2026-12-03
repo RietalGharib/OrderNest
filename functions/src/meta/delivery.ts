@@ -1,0 +1,11 @@
+import { MetaAdapter } from "./adapter";
+import { NormalizedOutboundMessage } from "../domain";
+export interface CredentialVault { accessToken(secretName:string):Promise<string>; deleteSecret(secretName:string):Promise<void>; }
+export interface DeliveryPolicy { graphVersion:string; customerServiceWindowMs:number; approvedTemplate?:string; }
+export interface DeliveryResult { accepted:boolean; externalMessageId?:string; category?:"TemplateRequired"|"ExpiredToken"|"RateLimited"|"ProviderRejected"|"Network"; }
+export async function deliverMetaMessage(adapter:MetaAdapter,accountId:string,customerId:string,message:NormalizedOutboundMessage,lastCustomerMessageAt:number,now:number,credentialSecretName:string,vault:CredentialVault,policy:DeliveryPolicy,fetcher:typeof fetch=fetch):Promise<DeliveryResult>{
+  const outside=now-lastCustomerMessageAt>policy.customerServiceWindowMs;if(outside&&!policy.approvedTemplate)return{accepted:false,category:"TemplateRequired"};
+  const token=await vault.accessToken(credentialSecretName),body=adapter.outbound(customerId,message,outside?policy.approvedTemplate:undefined);
+  try{const response=await fetcher(`https://graph.facebook.com/${encodeURIComponent(policy.graphVersion)}${adapter.graphPath(accountId)}`,{method:"POST",headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},body:JSON.stringify(body)});const data=await response.json() as any;if(response.ok)return{accepted:true,externalMessageId:String(data.messages?.[0]?.id??data.message_id??data.message_id??"")};if(response.status===401)return{accepted:false,category:"ExpiredToken"};if(response.status===429)return{accepted:false,category:"RateLimited"};return{accepted:false,category:"ProviderRejected"};}catch{return{accepted:false,category:"Network"};}
+}
+export function safeExternalConversationUrl(channel:string,externalCustomerId:string,username?:string):string|null{if(channel==="WhatsApp"){const phone=externalCustomerId.replace(/\D/g,"");return phone.length>=7&&phone.length<=15?`https://wa.me/${phone}`:null;}if(channel==="Instagram"&&username&&/^[A-Za-z0-9._]{1,30}$/.test(username))return`https://www.instagram.com/${username}/`;if(channel==="Messenger"&&username&&/^[A-Za-z0-9.]{1,80}$/.test(username))return`https://m.me/${username}`;return null;}

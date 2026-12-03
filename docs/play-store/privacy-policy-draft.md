@@ -48,3 +48,6 @@ This policy may be updated as the application or legal requirements change. The 
 For privacy questions or deletion requests, contact [SUPPORT EMAIL].
 
 > Publication blockers: replace every bracketed placeholder, implement in-app deletion, host this policy at a public stable URL, and provide a separate public deletion-request page before submission.
+# Connected social messaging
+
+When a merchant explicitly connects an eligible Meta business account, OrderNest may process customer messages, platform-scoped identifiers, delivery status, and limited media metadata to automate standard orders and support human review. Meta also processes this information under its own terms. Access credentials remain server-side and are not stored in the Android application or merchant-readable database records. Automated conversations may be reviewed by the merchant, and unsupported or uncertain requests are transferred to a person. Disconnecting stops new processing without deleting legitimate order history. Transcript retention and identity-based deletion requests must follow the published retention schedule and applicable legal obligations.

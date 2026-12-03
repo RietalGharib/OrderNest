@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://firestore.googleapis.com; style-src 'self'; script-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
+  <title>Order tracking · OrderNest</title>
+  <link rel="stylesheet" href="/tracking/styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="brand"><span class="mark" aria-hidden="true">ON</span><span>OrderNest</span></header>
+    <section id="loading" class="card state" aria-live="polite">Loading your order…</section>
+    <section id="error" class="card state hidden" aria-live="assertive"></section>
+    <article id="tracking" class="card hidden">
+      <p id="business" class="eyebrow"></p>
+      <h1 id="title"></h1>
+      <div id="status-pill" class="status-pill"></div>
+      <section class="timeline" aria-label="Order progress">
+        <div class="step" data-step="0"><i></i><span data-label="pending">Pending</span></div>
+        <div class="step" data-step="1"><i></i><span data-label="progress">In progress</span></div>
+        <div class="step" data-step="2"><i></i><span data-label="ready">Ready</span></div>
+        <div class="step" data-step="3"><i></i><span data-label="completed">Completed</span></div>
+      </section>
+      <div class="details">
+        <div id="due-row" class="detail hidden"><span data-label="due">Due date</span><strong id="due"></strong></div>
+        <div class="detail"><span data-label="updated">Last updated</span><strong id="updated"></strong></div>
+      </div>
+    </article>
+    <footer>Securely shared through OrderNest</footer>
+  </main>
+  <script src="/tracking/app.js" defer></script>
+</body>
+</html>

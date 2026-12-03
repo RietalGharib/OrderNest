@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -118,7 +119,10 @@ private fun AuthScreen(
                 .imePadding().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 24.dp, vertical = 20.dp),
         ) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Text(stringResource(R.string.brand_name), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                OrderNestBrandIcon(
+                    darkVariant = MaterialTheme.colorScheme.background.luminance() < .5f,
+                    modifier = Modifier.size(48.dp),
+                )
                 OutlinedButton(
                     onClick = { onLanguageChange(if (language == "ar") "en" else "ar") },
                     shape = RoundedCornerShape(8.dp),
